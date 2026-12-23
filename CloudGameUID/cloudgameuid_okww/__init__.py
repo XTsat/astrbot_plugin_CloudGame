@@ -509,7 +509,7 @@ def format_task_config_detail_text(
     short_target = cls_name if cls_name and cls_name != "DailyTask" else ""
     prefix_arg = f"{short_target} " if short_target else ""
     lines.append(
-        f"💡 [仅主人修改] {cmd}修改配置 {prefix_arg}<序号/项名> <值> | 布尔开关：{cmd}开启/{cmd}关闭 {prefix_arg}<序号/项名> | 重置：{cmd}重置配置 {short_target or '每日'}"
+        f"💡 [仅管理员修改] {cmd}修改配置 {prefix_arg}<序号/项名> <值> | 布尔开关：{cmd}开启/{cmd}关闭 {prefix_arg}<序号/项名> | 重置：{cmd}重置配置 {short_target or '每日'}"
     )
     return "\n".join(lines)
 
@@ -722,7 +722,7 @@ def _format_help(cmd: str) -> str:
             f"• [仅私聊] {cmd}登录[别名] / {cmd}绑定[别名]：新增账号或校验登录态，发送一次性安全网页登录链接",
             f"• [仅私聊] {cmd}重新登录[别名] / {cmd}网页登录[别名]：强制使用全新会话打开网页重新登录（换手机号/重登用）",
             f"• {cmd}确认登录：手动同步校验当前网页登录状态（兜底指令）",
-            f"• {cmd}用户列表[全部]：查看已绑定账号、登录态、任务与自动每日状态（主人可查全部）",
+            f"• {cmd}用户列表[全部]：查看已绑定账号、登录态、任务与自动每日状态（管理员可查全部）",
             f"• {cmd}切换<序号/别名> / {cmd}解绑<序号/别名>：切换当前账号或解除绑定",
             f"• {cmd}运行[序号/别名]：执行每日任务，完成后自动 @ 推送结果",
             f"• {cmd}单任务<任务名>[序号/别名]：执行单个任务（开放：每日任务 / 副本/大世界刷4C / 噩梦巢穴任务 / 刷共鸣者材料）",
@@ -732,10 +732,10 @@ def _format_help(cmd: str) -> str:
             f"• {cmd}开启自动每日[序号/别名]：开启每天 {hour:02d}:{minute:02d} 按共享队列自动每日",
             f"• {cmd}关闭自动每日[序号/别名] / {cmd}自动每日列表：关闭或查看自动每日队列",
             f"• {cmd}状态 / {cmd}停止 / {cmd}取消排队：查看状态、停止 OK-WW 任务或取消 OK-WW 排队（跨游戏强停请使用 cg强停）",
-            f"• {cmd}截图：查看当前实时画面（仅主人或当前正在执行任务的用户可用）",
-            f"• [仅主人] {cmd}修改配置 / {cmd}开启 / {cmd}关闭 / {cmd}重置配置：修改全局共享任务配置",
-            f"• [仅主人] {cmd}测试 / {cmd}日志[条数] / {cmd}配置[名]：检测服务端连通性、查看日志与配置",
-            f"• [仅主人] {cmd}进入游戏 / {cmd}重启浏览器 / {cmd}关闭浏览器 / {cmd}立即自动每日：云游戏控制",
+            f"• {cmd}截图：查看当前实时画面（仅管理员或当前正在执行任务的用户可用）",
+            f"• [仅管理员] {cmd}修改配置 / {cmd}开启 / {cmd}关闭 / {cmd}重置配置：修改全局共享任务配置",
+            f"• [仅管理员] {cmd}测试 / {cmd}日志[条数] / {cmd}配置[名]：检测服务端连通性、查看日志与配置",
+            f"• [仅管理员] {cmd}进入游戏 / {cmd}重启浏览器 / {cmd}关闭浏览器 / {cmd}立即自动每日：云游戏控制",
         ]
     )
 
@@ -872,7 +872,7 @@ async def _handle_users(bot: Bot, ev: Event, rest: str, cmd: str) -> None:
 
     if show_all:
         if not is_bot_owner(ev.user_pm):
-            await bot.send("❌ 仅 Bot 主人可查看全部 OK-WW 用户列表。")
+            await bot.send("❌ 仅管理员可查看全部 OK-WW 用户列表。")
             return
         all_bindings = _BINDING_STORE.all_bindings()
         lines = ["👥 OK-WW 已绑定用户（全部）："]
@@ -1056,7 +1056,7 @@ async def _handle_task_config_action(
 
     if action in {"task_config_on", "task_config_off"}:
         if not is_bot_owner(user_pm):
-            await bot.send("❌ OK-WW 任务配置为全局共享配置，仅 Bot 主人可修改。")
+            await bot.send("❌ OK-WW 任务配置为全局共享配置，仅管理员可修改。")
             return True
         enabled = action == "task_config_on"
         verb = "开启" if enabled else "关闭"
@@ -1105,7 +1105,7 @@ async def _handle_task_config_action(
 
     if action == "task_config_set":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ OK-WW 任务配置为全局共享配置，仅 Bot 主人可修改。")
+            await bot.send("❌ OK-WW 任务配置为全局共享配置，仅管理员可修改。")
             return True
         raw_task_id, field_sel, raw_val = parse_modify_config_args(rest)
         if not raw_task_id or not field_sel:
@@ -1155,7 +1155,7 @@ async def _handle_task_config_action(
 
     if action == "task_config_reset":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ OK-WW 任务配置为全局共享配置，仅 Bot 主人可重置。")
+            await bot.send("❌ OK-WW 任务配置为全局共享配置，仅管理员可重置。")
             return True
         if rest.strip():
             task_id = resolve_allowed_task_name(rest.strip(), allow_index=True)
@@ -1193,7 +1193,7 @@ async def _handle_admin_action(
 ) -> bool:
     if action == "auto_daily_now":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可手动触发 OK-WW 自动每日队列。")
+            await bot.send("❌ 仅管理员可手动触发 OK-WW 自动每日队列。")
             return True
         summaries = await run_scheduled_auto_daily()
         await bot.send("🌅 已将 OK-WW 自动每日账号加入全局共享队列：\n" + "\n".join(summaries))
@@ -1201,7 +1201,7 @@ async def _handle_admin_action(
 
     if action == "test":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可使用 OK-WW 服务端连通性测试。")
+            await bot.send("❌ 仅管理员可使用 OK-WW 服务端连通性测试。")
             return True
         ok, auth_msg = await client.check_auth()
         if not ok:
@@ -1223,7 +1223,7 @@ async def _handle_admin_action(
 
     if action == "configs":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可使用 OK-WW 配置指令。")
+            await bot.send("❌ 仅管理员可使用 OK-WW 配置指令。")
             return True
         if rest:
             cfg = await client.get_config(rest.strip())
@@ -1241,7 +1241,7 @@ async def _handle_admin_action(
 
     if action == "logs":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可查看 OK-WW 服务端日志。")
+            await bot.send("❌ 仅管理员可查看 OK-WW 服务端日志。")
             return True
         limit = 15
         if rest:
@@ -1259,7 +1259,7 @@ async def _handle_admin_action(
 
     if action == "enter_game":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可使用 OK-WW 浏览器控制指令。")
+            await bot.send("❌ 仅管理员可使用 OK-WW 浏览器控制指令。")
             return True
         acc = _BINDING_STORE.resolve_account(user_id, rest or None)
         tag = acc.account_tag if acc else "default"
@@ -1272,7 +1272,7 @@ async def _handle_admin_action(
 
     if action == "restart_browser":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可重启 OK-WW 无头浏览器。")
+            await bot.send("❌ 仅管理员可重启 OK-WW 无头浏览器。")
             return True
         st = await client.restart_browser()
         await bot.send(f"🔄 已重启 OK-WW 无头浏览器，当前状态：{st.state}")
@@ -1280,7 +1280,7 @@ async def _handle_admin_action(
 
     if action == "stop_browser":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可直接关闭 OK-WW 无头浏览器。")
+            await bot.send("❌ 仅管理员可直接关闭 OK-WW 无头浏览器。")
             return True
         st = await client.stop_browser()
         await bot.send(f"⏹️ 已关闭 OK-WW 无头浏览器，当前状态：{st.state}")
@@ -1393,7 +1393,7 @@ async def _handle_runtime_action(
             and active_entry.session_type in {"task", "single"}
         )
         if not is_bot_owner(user_pm) and not is_running_owner:
-            await bot.send("❌ 仅 Bot 主人或当前正在执行任务的用户可使用 OK-WW 截图指令。")
+            await bot.send("❌ 仅管理员或当前正在执行任务的用户可使用 OK-WW 截图指令。")
             return
         image_bytes = await client.get_screenshot()
         await bot.send(image_bytes)

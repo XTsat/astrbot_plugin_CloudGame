@@ -961,7 +961,7 @@ class OKWWSessionManager:
                     return cancel_msg
                 return (
                     f"⏳ 当前正在执行其他用户的 [{active.game_label}] {active.session_label}，"
-                    "仅本人或 Bot 主人可停止。"
+                    "仅本人或管理员可停止。"
                 )
 
             cancelled, cancel_msg = await self.coordinator.cancel_queued(
@@ -988,7 +988,7 @@ class OKWWSessionManager:
         if not status.is_running and not cloud.connected:
             return "ℹ️ 当前没有正在运行的 OK-WW 任务或无头浏览器。"
         if not owner:
-            return "⏳ OK-WW 服务端当前正在执行外部任务，仅 Bot 主人可强制停止。"
+            return "⏳ OK-WW 服务端当前正在执行外部任务，仅管理员可强制停止。"
         await self._stop_backend_safely(client, context="停止外部任务")
         return "⏹️ 已停止 OK-WW 服务端任务并关闭无头浏览器。"
 

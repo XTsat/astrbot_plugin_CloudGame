@@ -378,7 +378,7 @@ def _format_help(cmd: str) -> str:
             "⚠️ [已废弃] 旧版直连 SRA 适配器已进入废弃状态，建议迁移至 CloudGameManager 统一后端（m7a 三月七小助手）。",
             f"🤖 StarRailAssistant (SRA) 助手指令（前缀：{cmd}，指令间无需空格，与其它云游戏共享排队）",
             f"• {cmd}扫码登录[别名]：获取云游戏二维码，扫码保存 Cookie 并绑定当前 QQ",
-            f"• {cmd}用户列表[全部]：查看已绑定账号及 Cookie/自动每日状态（主人可查全部）",
+            f"• {cmd}用户列表[全部]：查看已绑定账号及 Cookie/自动每日状态（管理员可查全部）",
             f"• {cmd}切换<序号/别名>：切换当前 QQ 使用的绑定账号（例：{cmd}切换1）",
             f"• {cmd}解绑<序号/别名>：解除绑定并同步删除 SRA 服务端对应配置（例：{cmd}解绑1）",
             f"• {cmd}删除配置[配置名/别名]：删除对应账号在 SRA 服务端的每日配置（存量用户可用）",
@@ -390,8 +390,8 @@ def _format_help(cmd: str) -> str:
             f"• {cmd}开启自动每日[序号/别名]：开启每天 {hour:02d}:{minute:02d} 按共享队列自动每日（需有可用 Cookie）",
             f"• {cmd}关闭自动每日[序号/别名]：关闭自动每日 / {cmd}自动每日列表 查看队列",
             f"• {cmd}状态 / {cmd}停止 / {cmd}取消排队：查看状态、停止 SRA 任务或取消 SRA 排队（跨游戏强停请使用 cg强停）",
-            f"• {cmd}截图：查看当前游戏截图（仅主人或当前正在执行任务的用户可用）",
-            f"• [仅主人] {cmd}日志[条数] / {cmd}配置 / {cmd}测试 / {cmd}立即自动每日：管理与调试指令",
+            f"• {cmd}截图：查看当前游戏截图（仅管理员或当前正在执行任务的用户可用）",
+            f"• [仅管理员] {cmd}日志[条数] / {cmd}配置 / {cmd}测试 / {cmd}立即自动每日：管理与调试指令",
         ]
     )
 
@@ -570,7 +570,7 @@ async def _handle_users(
 
     if show_all:
         if not is_bot_owner(ev.user_pm):
-            await bot.send("❌ 仅 Bot 主人可查看全部用户列表。")
+            await bot.send("❌ 仅管理员可查看全部用户列表。")
             return
         all_bindings = _BINDING_STORE.all_bindings()
         lines = ["👥 SRA 服务端已登录/绑定用户（全部）："]
@@ -878,7 +878,7 @@ async def _handle_admin_action(
 ) -> bool:
     if action == "auto_daily_now":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可手动触发全部自动每日队列。")
+            await bot.send("❌ 仅管理员可手动触发全部自动每日队列。")
             return True
         summaries = await run_scheduled_auto_daily()
         await bot.send("🌅 已将 SRA 自动每日账号加入全局共享队列：\n" + "\n".join(summaries))
@@ -886,7 +886,7 @@ async def _handle_admin_action(
 
     if action == "test":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可使用 SRA 服务端连通性测试。")
+            await bot.send("❌ 仅管理员可使用 SRA 服务端连通性测试。")
             return True
         ok, auth_msg = await client.check_auth()
         if not ok:
@@ -905,7 +905,7 @@ async def _handle_admin_action(
 
     if action == "configs":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可查看 SRA 服务端配置列表。")
+            await bot.send("❌ 仅管理员可查看 SRA 服务端配置列表。")
             return True
         configs = await client.list_configs()
         if not configs:
@@ -916,7 +916,7 @@ async def _handle_admin_action(
 
     if action == "logs":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可查看 SRA 服务端日志。")
+            await bot.send("❌ 仅管理员可查看 SRA 服务端日志。")
             return True
         count = 15
         if rest:
@@ -1031,7 +1031,7 @@ async def _handle_runtime_action(
             and active_entry.session_type in {"task", "single"}
         )
         if not is_bot_owner(user_pm) and not is_running_owner:
-            await bot.send("❌ 仅 Bot 主人或当前正在执行任务的用户可使用 SRA 截图指令。")
+            await bot.send("❌ 仅管理员或当前正在执行任务的用户可使用 SRA 截图指令。")
             return
         image_bytes = await client.get_screenshot()
         await bot.send(image_bytes)

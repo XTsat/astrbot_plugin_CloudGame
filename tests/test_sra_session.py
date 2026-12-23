@@ -247,12 +247,12 @@ class SRASessionTests(unittest.IsolatedAsyncioTestCase):
             for restricted in ("logs", "configs", "test", "auto_daily_now"):
                 sent.clear()
                 await sra_init.handle_sra_command(bot, normal_ev, restricted, "")
-                self.assertIn("仅 Bot 主人", sent[0], f"{restricted} must be owner-only")
+                self.assertIn("仅管理员", sent[0], f"{restricted} must be owner-only")
 
             # Screenshot denied when idle for normal user
             sent.clear()
             await sra_init.handle_sra_command(bot, normal_ev, "screenshot", "")
-            self.assertIn("仅 Bot 主人或当前正在执行任务的用户", sent[0])
+            self.assertIn("仅管理员或当前正在执行任务的用户", sent[0])
 
             # Single task rejects non-whitelist name
             sent.clear()

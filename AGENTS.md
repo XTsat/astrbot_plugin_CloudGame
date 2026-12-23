@@ -10,7 +10,7 @@
 
 > **本项目回填（`astrbot_plugin_CloudGame`）**：CloudGameUID 的 AstrBot 移植版（display_name 云游戏助手，author XTsat）。
 > - 架构：分层多文件；`main.py` 是 AstrBot 入口（`CloudGameCommandFilter` 唤醒 + `compat.sv` 正则指令注册表 + 生命周期），业务代码在 `CloudGameUID/`，gsuid_core 调用面由 `CloudGameUID/compat/` 兼容层实现。见 [`docs/project.md`](docs/project.md)。
-> - 指令不走 `@filter.command_group`（触发词可配置、无前缀）：`compat.sv` 正则 + 自定义 filter 唤醒；管理类指令用 `is_bot_owner(ev.user_pm)`（AstrBot 管理员）判权，等价 `PermissionType.ADMIN`。
+> - 指令不走 `@filter.command_group`（触发词可配置、无前缀）：`compat.sv` 正则 + 自定义 filter 唤醒；管理类指令用 `is_bot_owner(ev.user_pm)`（AstrBot 管理员或插件配置的 `CGAdminIds`）判权，等价 `PermissionType.ADMIN`。
 > - 日志前缀固定 `[CloudGameUID]`（`CloudGameUID/compat/logger.py` 转发 `astrbot.api.logger`）。
 > - 配置默认值源：`CloudGameUID/cloudgameuid_config/config_default.py`，`_conf_schema.json` 由它生成。
 > - `tests/` 为随 CloudGameUID 移植的既有业务测试（改业务后需 `python3 -m unittest discover -s tests` 全绿）。
@@ -69,8 +69,8 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 | 指令 | 权限 | 说明 |
 |---|---|---|
 | `cg` 全局总控（`cg帮助` 查看完整指令） | 全部 | 触发词 `CGTrigger`（默认 `cg`，`云游戏` 也可唤醒） |
-| `cg清空队列` / `cg强停全部` / `cg立即自动每日` | 主人 | 全局队列与定时控制 |
-| `<游戏触发词>*`（默认 `okww` / `m7a` / `okef` / `oknte` / `bgi`，`<触发词>帮助` 查看） | 全部 / 主人 | 分游戏快捷指令；旧版直连 `sra*` / `okww*` 已废弃 |
+| `cg清空队列` / `cg强停全部` / `cg立即自动每日` | 管理员 | 全局队列与定时控制 |
+| `<游戏触发词>*`（默认 `okww` / `m7a` / `okef` / `oknte` / `bgi`，`<触发词>帮助` 查看） | 全部 / 管理员 | 分游戏快捷指令；旧版直连 `sra*` / `okww*` 已废弃 |
 
 
 ## 7. 文档维护规范（强制）

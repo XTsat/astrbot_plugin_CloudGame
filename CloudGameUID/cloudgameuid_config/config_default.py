@@ -53,6 +53,11 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         "全局云游戏总控指令触发词(默认 cg, 例: cg队列 / cg登录 / cg配置 / cg强停 / cg帮助; 修改后需重载插件生效)",
         "cg",
     ),
+    "CGAdminIds": GsListStrConfig(
+        "管理员用户 ID",
+        "填写用户 ID（如 QQ 号），每项一个；这些用户与 AstrBot 管理员一样可使用管理指令",
+        [],
+    ),
     # ── 网页登录与个人配置 ──
     **_dividers(
         {

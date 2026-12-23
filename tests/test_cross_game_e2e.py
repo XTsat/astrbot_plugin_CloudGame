@@ -502,7 +502,7 @@ class CrossGameSharedQueueE2ETests(unittest.IsolatedAsyncioTestCase):
                 sent_messages.clear()
                 await okww_init.handle_okww_command(fake_bot, normal_ev, restricted_action, "")
                 self.assertEqual(len(sent_messages), 1, f"{restricted_action} should reply once")
-                self.assertIn("仅 Bot 主人", sent_messages[0], f"{restricted_action} must be owner-only")
+                self.assertIn("仅管理员", sent_messages[0], f"{restricted_action} must be owner-only")
 
             # Group chat login must be rejected
             sent_messages.clear()
@@ -512,7 +512,7 @@ class CrossGameSharedQueueE2ETests(unittest.IsolatedAsyncioTestCase):
             # Screenshot: denied when idle, allowed for the user currently running a task, denied for others
             sent_messages.clear()
             await okww_init.handle_okww_command(fake_bot, normal_ev, "screenshot", "")
-            self.assertIn("仅 Bot 主人或当前正在执行任务的用户", sent_messages[0])
+            self.assertIn("仅管理员或当前正在执行任务的用户", sent_messages[0])
 
             okww_session_mod = loaded["CloudGameUID/cloudgameuid_okww/session.py"]
             okww_init._SESSION_MANAGER._active = okww_session_mod.OKWWActiveSession(
@@ -530,7 +530,7 @@ class CrossGameSharedQueueE2ETests(unittest.IsolatedAsyncioTestCase):
 
                 sent_messages.clear()
                 await okww_init.handle_okww_command(fake_bot, other_ev, "screenshot", "")
-                self.assertIn("仅 Bot 主人或当前正在执行任务的用户", sent_messages[0])
+                self.assertIn("仅管理员或当前正在执行任务的用户", sent_messages[0])
             finally:
                 okww_init._SESSION_MANAGER._active = None
 

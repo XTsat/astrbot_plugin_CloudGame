@@ -293,7 +293,7 @@ class CloudTaskCoordinator:
                 return (
                     False,
                     f"⏳ 当前正在执行其他用户的 [{active.game_label}] {active.session_label}，"
-                    "仅本人或 Bot 主人可停止。",
+                    "仅本人或管理员可停止。",
                 )
 
             is_admin_interrupt = active.user_id != uid
@@ -392,7 +392,7 @@ class CloudTaskCoordinator:
                         f"❌ 该排队项属于 [{candidate.game_label}]，请使用对应游戏或全局指令取消。",
                     )
                 if candidate.user_id != uid and not owner:
-                    return False, "❌ 仅允许取消自己的排队任务，或由 Bot 主人取消。"
+                    return False, "❌ 仅允许取消自己的排队任务，或由管理员取消。"
 
                 del self._queue[target_idx]
                 removed.append(candidate)
@@ -436,7 +436,7 @@ class CloudTaskCoordinator:
     ) -> str:
         """Owner-only: clear all pending tasks, optionally force-stopping the active task too."""
         if not is_bot_owner(user_pm):
-            return "❌ 仅 Bot 主人可清空共享队列。"
+            return "❌ 仅管理员可清空共享队列。"
 
         async with self._lock:
             dropped = list(self._queue)
@@ -569,7 +569,7 @@ class CloudTaskCoordinator:
                     f"{idx}. #{item.task_id} [{item.game_label}] {auto_tag}{item.session_label}"
                     f" | 账号：{item.alias} | QQ {_display_qq(item.user_id)}"
                 )
-            lines.append(f"💡 发送 {cmd_prefix}取消[序号] 可取消排队，主人发送 {cmd_prefix}强停 可中断当前任务。")
+            lines.append(f"💡 发送 {cmd_prefix}取消[序号] 可取消排队，管理员发送 {cmd_prefix}强停 可中断当前任务。")
         else:
             lines.append("📋 等待队列：空")
         return "\n".join(lines)

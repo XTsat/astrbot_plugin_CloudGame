@@ -415,7 +415,7 @@ def _format_game_help(game_id: str) -> str:
             f"• {cmd}开启自动每日[别名] / {cmd}关闭自动每日[别名] / {cmd}自动每日列表：自动每日（{daily_text}，超时 {sched.task_timeout_minutes} 分钟）",
             f"• {cmd}状态 / {cmd}停止 / {cmd}取消排队 / {cmd}截图：查看队列、停止或查看实时画面",
             f"• {cmd}重置密码 / cg重置密码：无需验证直接重置你的 4 位网页安全密码",
-            f"• [仅主人] {cmd}立即自动每日 / {cmd}日志[条数]：手动触发自动每日或查看日志",
+            f"• [仅管理员] {cmd}立即自动每日 / {cmd}日志[条数]：手动触发自动每日或查看日志",
         ]
     )
 
@@ -506,7 +506,7 @@ async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, re
         show_all = rest.strip().lower() in {"全部", "all"}
         if show_all:
             if not is_bot_owner(user_pm):
-                await bot.send("❌ 仅 Bot 主人可查看全部用户列表。")
+                await bot.send("❌ 仅管理员可查看全部用户列表。")
                 return
             all_b = _BINDING_STORE.all_bindings_for_game(gid)
             lines = [f"👥 [{sched.display_name}] 已绑定用户列表（全部）："]
@@ -702,7 +702,7 @@ async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, re
                 cur = snap.get("current") if isinstance(snap, dict) else None
                 req = cur.get("requester") if isinstance(cur, dict) and isinstance(cur.get("requester"), dict) else {}
                 if not isinstance(cur, dict) or str(cur.get("game_id") or "").lower() != gid or str(req.get("user_id") or "") != user_id:
-                    await bot.send("⏳ 仅 Bot 主人或当前正在执行该游戏任务的用户可查看截图。")
+                    await bot.send("⏳ 仅管理员或当前正在执行该游戏任务的用户可查看截图。")
                     return
             except CGMClientError as exc:
                 await bot.send(f"❌ 校验权限失败：{exc.message}")
@@ -719,7 +719,7 @@ async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, re
 
     if action == "auto_daily_now":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可手动触发自动每日。")
+            await bot.send("❌ 仅管理员可手动触发自动每日。")
             return
         summaries = await run_scheduled_auto_daily_for_game(gid)
         await bot.send("\n".join([f"🌅 [{sched.display_name}] 自动每日入队结果：", *summaries]))
@@ -727,7 +727,7 @@ async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, re
 
     if action == "logs":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可查看后端日志。")
+            await bot.send("❌ 仅管理员可查看后端日志。")
             return
         limit = 30
         if rest.strip().isdigit():
@@ -862,7 +862,7 @@ async def handle_cg_unified_action(bot: Bot, ev: Event, action: str, rest: str, 
 
     if action == "auto_daily_now":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可手动触发全部云游戏自动每日队列。")
+            await bot.send("❌ 仅管理员可手动触发全部云游戏自动每日队列。")
             return True
         lines = await run_scheduled_auto_daily_all()
         await bot.send("\n".join(["🌅 已触发 CloudGameManager 全部启用游戏的自动每日入队：", *lines]))

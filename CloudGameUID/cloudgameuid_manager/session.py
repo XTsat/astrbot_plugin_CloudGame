@@ -1245,7 +1245,7 @@ class CGMSessionManager:
                 lines.append("⏳ 等待登录：空")
 
         if waiting or login_waiting:
-            lines.append(f"💡 发送 {cmd_prefix}取消[序号/#ID] 可取消排队，主人发送 {cmd_prefix}强停 / {cmd_prefix}强停全部 可中断当前任务。")
+            lines.append(f"💡 发送 {cmd_prefix}取消[序号/#ID] 可取消排队，管理员发送 {cmd_prefix}强停 / {cmd_prefix}强停全部 可中断当前任务。")
         return "\n".join(lines)
 
     async def stop_current(
@@ -1291,7 +1291,7 @@ class CGMSessionManager:
             if game_id and all(str(it.get("game_id") or "").lower() != game_id.lower() for _, it in candidates):
                 running_games = " / ".join(str(it.get("game_id") or "") for _, it in candidates)
                 return f"ℹ️ 当前运行的是 [{running_games}]，非当前游戏，未予停止。跨游戏强停请使用 cg强停。"
-            return "⏳ 当前正在执行其他用户的云游戏任务，仅本人或 Bot 主人可停止。"
+            return "⏳ 当前正在执行其他用户的云游戏任务，仅本人或管理员可停止。"
 
         pool, cur = chosen
         try:
@@ -1341,7 +1341,7 @@ class CGMSessionManager:
                 return f"❌ 任务 #{chosen.get('task_id')} 不属于 {game_id}。"
             req = chosen.get("requester") if isinstance(chosen.get("requester"), dict) else {}
             if str(req.get("user_id") or "") != str(user_id) and not owner:
-                return "❌ 仅允许取消自己的排队任务，或由 Bot 主人取消。"
+                return "❌ 仅允许取消自己的排队任务，或由管理员取消。"
             targets.append(chosen)
         else:
             for item in waiting:
@@ -1371,7 +1371,7 @@ class CGMSessionManager:
         stop_active: bool = False,
     ) -> str:
         if not is_bot_owner(user_pm):
-            return "❌ 仅 Bot 主人可清空共享队列。"
+            return "❌ 仅管理员可清空共享队列。"
         parts: list[str] = []
         try:
             res = await client.clear_waiting_queue(pool="all")

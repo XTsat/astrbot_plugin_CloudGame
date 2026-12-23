@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .logger import logger
+
 
 class Event:
     """``gsuid_core.models.Event`` 的最小子集。
@@ -55,6 +57,15 @@ class Event:
         except Exception:
             is_admin = False
 
+        sender_id = str(event.get_sender_id())
+        if not is_admin:
+            try:
+                from ..cloudgameuid_config.cg_config import get_cg_admin_ids
+
+                is_admin = sender_id in get_cg_admin_ids()
+            except Exception as exc:
+                logger.warning(f"[CloudGameUID] 读取管理员用户 ID 配置失败: {exc}")
+
         try:
             platform_id = str(event.get_platform_id() or "")
         except Exception:
@@ -64,7 +75,7 @@ class Event:
         msg_id = str(getattr(message_obj, "message_id", "") or "")
 
         return cls(
-            user_id=str(event.get_sender_id()),
+            user_id=sender_id,
             user_pm=0 if is_admin else 6,
             group_id=group_id,
             user_type="group" if group_id else "direct",

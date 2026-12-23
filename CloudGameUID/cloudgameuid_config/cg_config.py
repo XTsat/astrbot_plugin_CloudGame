@@ -51,6 +51,15 @@ def get_cg_trigger() -> str:
     return trigger or "cg"
 
 
+def get_cg_admin_ids() -> set[str]:
+    raw = cgconfig.get_config("CGAdminIds").data
+    if isinstance(raw, (list, tuple, set)):
+        return {str(item).strip() for item in raw if str(item).strip()}
+    if isinstance(raw, str):
+        return {part.strip() for part in raw.replace("，", ",").split(",") if part.strip()}
+    return set()
+
+
 def get_cg_help_theme() -> str:
     raw = str(cgconfig.get_config("CGHelpTheme").data).strip().lower()
     if raw in {"蓝紫", "blue", "purple", "v1"}:

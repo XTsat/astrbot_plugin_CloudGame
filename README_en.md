@@ -24,7 +24,7 @@
 
 ## Commands
 
-“Owner” means an AstrBot administrator (`admins_id`). Per-game trigger words can be edited per game in the admin console.
+“Admin” means an AstrBot administrator (`admins_id`) or a user listed in the plugin's “Admin user IDs” setting (`CGAdminIds`). Per-game trigger words can be edited per game in the admin console.
 
 ### Global control (default `cg`)
 
@@ -36,9 +36,9 @@
 | `cg运行 <game> [alias]` | everyone | Submit daily tasks to the shared queue using the personal config |
 | `cg确认 <4-digit code>` | everyone | Submit the confirmation code when group confirmation is enabled |
 | `cg重置密码` / `cg忘记密码` | everyone | Reset the 4-digit web PIN without verification |
-| `cg队列` / `cg状态` | everyone | Show the global queue status (other users' QQ numbers are masked for non-owners) |
+| `cg队列` / `cg状态` | everyone | Show the global queue status (other users' QQ numbers are masked for non-admins) |
 | `cg取消 [index/#ID]` / `cg停止` / `cg强停` | everyone | Cancel a queued task or stop the current task |
-| `cg清空队列` / `cg强停全部` / `cg立即自动每日` | owner | Global queue and schedule control |
+| `cg清空队列` / `cg强停全部` / `cg立即自动每日` | admin | Global queue and schedule control |
 | `cg帮助` | everyone | Show the help card |
 
 ### Per-game shortcuts (default triggers: `okww` / `m7a` / `okef` / `oknte` / `bgi`)
@@ -51,7 +51,7 @@
 | `<trigger>运行 [index/alias]` / `<trigger>单任务 <task ID> [alias]` | everyone | Run daily or single tasks |
 | `<trigger>开启自动每日 [alias]` / `<trigger>关闭自动每日 [alias]` / `<trigger>自动每日列表` | everyone | Auto-daily subscription |
 | `<trigger>状态` / `<trigger>停止` / `<trigger>取消排队` / `<trigger>截图` | everyone | Check status, stop, or take a screenshot |
-| `<trigger>立即自动每日` / `<trigger>日志 [count]` | owner | Trigger auto-daily manually or view logs |
+| `<trigger>立即自动每日` / `<trigger>日志 [count]` | admin | Trigger auto-daily manually or view logs |
 
 Legacy `sra*` / `okww*` commands work when the legacy adapters are enabled; send `<trigger>帮助` for the full list.
 
@@ -65,6 +65,7 @@ Legacy `sra*` / `okww*` commands work when the legacy adapters are enabled; send
 | CloudGameManager access token (`CGMAccessToken`) | string | empty | `CGM_ACCESS_TOKEN` Bearer token of CloudGameManager |
 | Public HTTPS reverse-proxy URL (`CGMPublicUrl`) | string | empty | External URL for login / task config links; links are refused when empty |
 | Global control trigger word (`CGTrigger`) | string | `cg` | Trigger word for global commands; reload the plugin after changing |
+| Admin user IDs (`CGAdminIds`) | list | empty | Users listed here can use admin commands just like AstrBot administrators; one user ID per item |
 
 ### Web login &amp; personal config
 

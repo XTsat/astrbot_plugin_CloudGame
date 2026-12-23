@@ -128,9 +128,9 @@ def _format_cg_help(cmd: str) -> str:
         f"• {cmd}确认 <4位码>：群聊登录开启二次确认时用于提交确认码",
         f"• {cmd}重置密码 / {cmd}忘记密码：无需验证直接重置你的 4 位网页安全密码",
         f"• {cmd}队列 / {cmd}状态：查看当前正在运行的云游戏任务与共享等待队列",
-        f"• {cmd}取消[序号/#ID]：取消自己（或主人指定）的排队任务",
-        f"• {cmd}停止 / {cmd}强停：停止当前任务（Bot 主人可跨游戏强制中断任意任务）",
-        f"• [仅主人] {cmd}清空队列 / {cmd}强停全部 / {cmd}立即自动每日：全局队列与定时控制",
+        f"• {cmd}取消[序号/#ID]：取消自己（或管理员指定）的排队任务",
+        f"• {cmd}停止 / {cmd}强停：停止当前任务（管理员可跨游戏强制中断任意任务）",
+        f"• [仅管理员] {cmd}清空队列 / {cmd}强停全部 / {cmd}立即自动每日：全局队列与定时控制",
         "",
         "📦 CloudGameManager 支持快捷指令（默认触发词，可在管理控制台修改）：",
         "• okww（鸣潮） / m7a（星穹铁道） / okef（终末地） / oknte（异环） / bgi（原神 BetterGI）",
@@ -220,7 +220,7 @@ async def handle_cg_command(bot: Bot, ev: Event, action: str, rest: str) -> None
 
     if action == "auto_daily_now":
         if not is_bot_owner(user_pm):
-            await bot.send("❌ 仅 Bot 主人可手动触发全部云游戏自动每日队列。")
+            await bot.send("❌ 仅管理员可手动触发全部云游戏自动每日队列。")
             return
         adapters = GLOBAL_GAME_REGISTRY.all_adapters()
         if not adapters:

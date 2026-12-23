@@ -177,7 +177,7 @@ class CoordinatorAndSenderTests(unittest.IsolatedAsyncioTestCase):
         # Non-owner cannot stop another user's task
         ok_deny, msg_deny = await coord.stop_current(user_id="10002", user_pm=6)
         self.assertFalse(ok_deny)
-        self.assertIn("仅本人或 Bot 主人", msg_deny)
+        self.assertIn("仅本人或管理员", msg_deny)
 
         # Even Bot owner cannot stop SRA via game_id="okww", nor cancel OK-WW queue via game_id="sra"
         ok_wrong_game, msg_wrong_game = await coord.stop_current(

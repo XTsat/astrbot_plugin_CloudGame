@@ -738,7 +738,7 @@ class SRASessionManager:
                     return cancel_msg
                 return (
                     f"⏳ 当前正在执行其他用户的 [{active.game_label}] {active.session_label}，"
-                    "仅本人或 Bot 主人可停止。"
+                    "仅本人或管理员可停止。"
                 )
 
             cancelled, cancel_msg = await self.coordinator.cancel_queued(
@@ -763,7 +763,7 @@ class SRASessionManager:
         if not status.is_running:
             return "ℹ️ 当前没有正在运行的 SRA 任务。"
         if not owner:
-            return "⏳ SRA 服务端当前正在执行外部任务，仅 Bot 主人可强制停止。"
+            return "⏳ SRA 服务端当前正在执行外部任务，仅管理员可强制停止。"
         await self._stop_server_and_exit(client, context="停止外部任务")
         return "⏹️ 已向 SRA 服务端发送停止信号并尝试退出游戏。"
 
@@ -914,7 +914,7 @@ class SRASessionManager:
             session.user_id,
             f"🚨 为防止串号/串 Cookie，已自动中止账号【{session.alias}】的 {session.label}并退出浏览器！\n"
             f"📝 异常原因：{reason}\n"
-            "🔧 建议：请 Bot 主人检查并修复 SRA 服务端的 Cookie 清理与多账号隔离逻辑（或清理服务端残留浏览器缓存）后，再重新扫码绑定。",
+            "🔧 建议：请管理员检查并修复 SRA 服务端的 Cookie 清理与多账号隔离逻辑（或清理服务端残留浏览器缓存）后，再重新扫码绑定。",
             logger_tag="SRA",
         )
 

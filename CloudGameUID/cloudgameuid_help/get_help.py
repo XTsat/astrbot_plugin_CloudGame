@@ -315,7 +315,7 @@ def render_help_image(help_data: dict[str, Any], spec: HelpThemeSpec, pm: int = 
             text_max = col_w - 96 - 18
             label = item_name
             if item.get("need_admin"):
-                label = f"{item_name}（主人）"
+                label = f"{item_name}（管理员）"
             draw.text((text_x, iy + 16), label, font=item_font, fill=(250, 248, 246))
             eg_text = str(item.get("eg", ""))
             eg_lines = _wrap_text(draw, eg_text, eg_font, text_max)[:2]
