@@ -57,6 +57,14 @@ def register_cgm_admin_web_api(context: Any, controller: CGMAdminController) -> 
     async def api_update_settings() -> Any:
         return _triple(controller.update_plugin_settings(await _body()))
 
+    async def api_get_queue() -> Any:
+        return _triple(await controller.get_queue_snapshot())
+
+    async def api_queue_action() -> Any:
+        body = await _body()
+        action = str(body.get("action") or "")
+        return _triple(await controller.queue_action(action, body))
+
     # ── CloudGameManager 自更新 ──
 
     async def api_manager_update_status() -> Any:
@@ -137,6 +145,8 @@ def register_cgm_admin_web_api(context: Any, controller: CGMAdminController) -> 
         (f"{ROUTE_PREFIX}/connection/test", api_test_connection, ["POST"], "测试 CloudGameManager 连通性"),
         (f"{ROUTE_PREFIX}/settings", api_get_settings, ["GET"], "读取插件设置"),
         (f"{ROUTE_PREFIX}/settings", api_update_settings, ["POST"], "保存插件设置"),
+        (f"{ROUTE_PREFIX}/queue", api_get_queue, ["GET"], "读取全局共享队列"),
+        (f"{ROUTE_PREFIX}/queue/action", api_queue_action, ["POST"], "执行全局队列操作"),
         (f"{ROUTE_PREFIX}/manager/update", api_manager_update_status, ["GET"], "CloudGameManager 更新状态"),
         (
             f"{ROUTE_PREFIX}/manager/update/check",

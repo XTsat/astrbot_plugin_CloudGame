@@ -2713,12 +2713,12 @@ console.log('NODE_DOM_CHECK_OK');
             node_code = f"const SCRIPT_SRC = {json.dumps(script_src)};\n" + harness
             proc = await asyncio.create_subprocess_exec(
                 "node",
-                "-e",
-                node_code,
+                "-",
+                stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout_bytes, stderr_bytes = await proc.communicate()
+            stdout_bytes, stderr_bytes = await proc.communicate(node_code.encode("utf-8"))
             stdout_text = stdout_bytes.decode("utf-8", errors="replace")
             stderr_text = stderr_bytes.decode("utf-8", errors="replace")
             self.assertEqual(proc.returncode, 0, f"Node check failed:\n{stdout_text}\n{stderr_text}")
@@ -3165,12 +3165,12 @@ vm.runInContext(APP_JS, ctx);
             node_code = f"const APP_JS = {json.dumps(app_src)};\n" + harness
             proc = await asyncio.create_subprocess_exec(
                 "node",
-                "-e",
-                node_code,
+                "-",
+                stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout_bytes, stderr_bytes = await proc.communicate()
+            stdout_bytes, stderr_bytes = await proc.communicate(node_code.encode("utf-8"))
             stdout_text = stdout_bytes.decode("utf-8", errors="replace")
             stderr_text = stderr_bytes.decode("utf-8", errors="replace")
             self.assertEqual(proc.returncode, 0, f"Node admin transport check failed:\n{stdout_text}\n{stderr_text}")

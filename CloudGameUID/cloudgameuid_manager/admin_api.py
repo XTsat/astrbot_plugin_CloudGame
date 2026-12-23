@@ -387,6 +387,40 @@ class CGMAdminController:
             "has_legacy_okww_bindings": OKWW_BINDINGS_PATH.is_file(),
         }
 
+    async def get_queue_snapshot(self) -> tuple[bool, str, dict[str, Any]]:
+        try:
+            client = self.client_factory()
+            snap = await client.get_queue_snapshot(history_limit=20)
+            return True, "", snap
+        except CGMClientError as exc:
+            return False, exc.message, {}
+
+    async def queue_action(self, action: str, payload: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
+        try:
+            client = self.client_factory()
+            if action == "stop_current":
+                pool = str(payload.get("pool") or "").strip() or None
+                await client.stop_current_queue_task(pool=pool)
+                message = "已请求停止当前任务"
+            elif action == "clear_waiting":
+                pool = str(payload.get("pool") or "").strip() or None
+                await client.clear_waiting_queue(pool=pool)
+                message = "已清空等待队列"
+            elif action == "cancel_task":
+                task_id = str(payload.get("task_id") or "").strip()
+                if not task_id:
+                    return False, "缺少任务 ID", {}
+                await client.cancel_task(task_id, reason="cancelled from admin console")
+                message = "已取消排队任务"
+            else:
+                return False, f"未知队列操作: {action}", {}
+        except CGMClientError as exc:
+            return False, exc.message, {}
+        ok, error, snap = await self.get_queue_snapshot()
+        if not ok:
+            return False, error, snap
+        return True, message, snap
+
     async def get_manager_update_status(self) -> tuple[bool, str, dict[str, Any]]:
         try:
             client = self.client_factory()

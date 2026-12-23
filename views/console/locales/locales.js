@@ -83,7 +83,8 @@ export const LOCALES = {
       "sidecarRunning": "原生侧车: 运行中",
       "sidecarReady": "原生侧车: 可用",
       "sidecarUnavailable": "原生侧车: 未就绪",
-      "sidecarUnavailableWarn": "当前 CloudGameManager 未检测到 cgm-webrtc 原生侧车，切换为原生协议后执行任务时可能无法使用原生协议或将回退至浏览器模式。"
+      "sidecarUnavailableWarn": "当前 CloudGameManager 未检测到 cgm-webrtc 原生侧车，切换为原生协议后执行任务时可能无法使用原生协议或将回退至浏览器模式。",
+      "detailTitle": "所选游戏"
     },
     "sched": {
       "title": "单游戏每日执行时间与超时配置",
@@ -104,7 +105,8 @@ export const LOCALES = {
       "invalidTimeout": "单任务超时时间需为 1~180 之间的整数（分钟）",
       "invalidTrigger": "快捷指令触发词不能为空",
       "invalidTasks": "默认每日任务列表不能为空",
-      "disabledShort": "已关闭"
+      "disabledShort": "已关闭",
+      "tableTitle": "全部游戏调度概览"
     },
     "status": {
       "unknown": "未知",
@@ -162,7 +164,8 @@ export const LOCALES = {
       "confirmRemoveAccount": "确认移除 [{game}] 用户 {user} 的绑定账号「{alias}」吗？该操作将同时清理关联订阅并作废其进行中的网页链接。",
       "confirmRemoveSub": "确认移除 [{game}] 用户 {user} 的孤立自动每日订阅吗？",
       "orphanTitle": "孤立自动每日订阅",
-      "orphanDesc": "以下订阅记录在数据库中仍存在，但对应的游戏用户当前没有开启自动每日的绑定账号，建议清理。"
+      "orphanDesc": "以下订阅记录在数据库中仍存在，但对应的游戏用户当前没有开启自动每日的绑定账号，建议清理。",
+      "orphanSectionTitle": "孤立订阅"
     },
     "tabs": {
       "console": "控制台",
@@ -171,7 +174,7 @@ export const LOCALES = {
     "settings": {
       "title": "插件设置",
       "desc": "修改插件配置，部分配置保存后需重载插件生效",
-      "connHint": "CloudGameManager 连接配置请到「控制台」页修改。",
+      "connHint": "CloudGameManager 连接配置请到「连接与更新」页修改。",
       "groupBasic": "基础",
       "groupWeb": "网页登录与个人配置",
       "groupHelp": "帮助图",
@@ -205,6 +208,102 @@ export const LOCALES = {
       "loadFailed": "加载插件设置失败",
       "loading": "加载中...",
       "invalidNumber": "请填写有效的数字"
+    },
+    "sidebar": {
+      "title": "云游戏助手",
+      "subtitle": "管理控制台"
+    },
+    "nav": {
+      "overview": "概览",
+      "connection": "连接与更新",
+      "store": "云游戏商店",
+      "schedule": "每日调度",
+      "accounts": "账号与自动每日",
+      "queue": "全局队列",
+      "settings": "设置",
+      "legacy": "旧版控制台"
+    },
+    "overview": {
+      "title": "运行概览",
+      "desc": "CloudGameManager 连接、游戏与队列状态一览",
+      "connectionState": "连接状态",
+      "managerVersion": "CloudGameManager 版本",
+      "gamesInstalled": "已安装 / 全部游戏",
+      "runningTasks": "运行中的游戏",
+      "boundAccounts": "绑定账号",
+      "autoDailyAccounts": "自动每日账号",
+      "queueTitle": "全局队列",
+      "viewQueue": "查看队列",
+      "gamesTitle": "游戏状态",
+      "colGame": "游戏",
+      "colState": "状态",
+      "colRun": "运行中",
+      "colTransport": "传输模式",
+      "colTime": "每日时间",
+      "noGames": "暂无游戏数据",
+      "connected": "已连接",
+      "connectionError": "连接失败",
+      "unconfigured": "未配置",
+      "queueEmpty": "队列空闲",
+      "queueWaiting": "等待任务 {count} 项",
+      "loginWaiting": "等待登录 {count} 项"
+    },
+    "queue": {
+      "title": "全局共享队列",
+      "desc": "查看 CloudGameManager 共享队列的当前任务、等待队列与登录队列",
+      "refresh": "刷新队列",
+      "taskQueue": "任务队列",
+      "loginQueue": "登录队列",
+      "stopCurrent": "停止当前任务",
+      "clearWaiting": "清空等待队列",
+      "stopLogin": "停止当前登录",
+      "clearLogin": "清空登录等待",
+      "current": "正在执行",
+      "loginCurrent": "正在登录",
+      "empty": "空闲",
+      "emptyWaiting": "等待队列为空",
+      "cancel": "取消",
+      "actionDone": "队列操作已完成",
+      "actionFailed": "队列操作失败",
+      "loadFailed": "加载队列失败",
+      "kindLogin": "网页登录",
+      "kindSingle": "单任务",
+      "kindRunTasks": "每日任务",
+      "confirmClear": "确认清空该队列的所有等待任务吗？"
+    },
+    "legacy": {
+      "title": "旧版控制台（保留）",
+      "desc": "原单页控制台已完整保留在此，仅供对照；日常操作请使用左侧各功能页面。"
+    },
+    "page": {
+      "overview": {
+        "title": "概览",
+        "desc": "连接、游戏与队列状态一目了然"
+      },
+      "connection": {
+        "title": "连接与更新",
+        "desc": "配置 CloudGameManager 连接，管理版本与自更新"
+      },
+      "store": {
+        "title": "云游戏商店",
+        "desc": "选择云游戏并完成安装、更新与运行控制"
+      },
+      "schedule": {
+        "title": "每日调度",
+        "desc": "为每个游戏配置每日自动执行时间、超时与触发词"
+      },
+      "accounts": {
+        "title": "账号与自动每日",
+        "desc": "查看已绑定账号与自动每日订阅，执行清理"
+      },
+      "queue": {
+        "title": "全局队列",
+        "desc": "查看共享队列的当前任务、等待队列与登录队列"
+      },
+      "settings": {
+        "title": "设置",
+        "desc": "修改插件配置，部分配置保存后需重载插件生效"
+      }
     }
   },
   "en-US": {
@@ -290,7 +389,8 @@ export const LOCALES = {
       "sidecarRunning": "Native Sidecar: Running",
       "sidecarReady": "Native Sidecar: Ready",
       "sidecarUnavailable": "Native Sidecar: Unavailable",
-      "sidecarUnavailableWarn": "CloudGameManager did not detect the cgm-webrtc native sidecar; tasks may fail to use native mode or fall back to browser mode."
+      "sidecarUnavailableWarn": "CloudGameManager did not detect the cgm-webrtc native sidecar; tasks may fail to use native mode or fall back to browser mode.",
+      "detailTitle": "Selected Game"
     },
     "sched": {
       "title": "Per-Game Daily Schedule & Timeout",
@@ -311,7 +411,8 @@ export const LOCALES = {
       "invalidTimeout": "Task timeout must be an integer between 1 and 180 minutes",
       "invalidTrigger": "Shortcut command trigger cannot be empty",
       "invalidTasks": "Default daily tasks cannot be empty",
-      "disabledShort": "off"
+      "disabledShort": "off",
+      "tableTitle": "All Games Schedule Overview"
     },
     "status": {
       "unknown": "Unknown",
@@ -369,7 +470,8 @@ export const LOCALES = {
       "confirmRemoveAccount": "Remove bound account \"{alias}\" for [{game}] user {user}? This will clean up unused subscriptions and revoke active web sessions.",
       "confirmRemoveSub": "Remove orphan auto-daily subscription for [{game}] user {user}?",
       "orphanTitle": "Orphan Auto-Daily Subscriptions",
-      "orphanDesc": "These subscription records still exist in the database, but no bound account for that game & user currently has auto-daily enabled."
+      "orphanDesc": "These subscription records still exist in the database, but no bound account for that game & user currently has auto-daily enabled.",
+      "orphanSectionTitle": "Orphan Subscriptions"
     },
     "tabs": {
       "console": "Console",
@@ -378,7 +480,7 @@ export const LOCALES = {
     "settings": {
       "title": "Plugin Settings",
       "desc": "Edit plugin settings; some take effect only after reloading the plugin",
-      "connHint": "CloudGameManager connection settings are edited in the Console tab.",
+      "connHint": "CloudGameManager connection settings are edited on the Connection & Update page.",
       "groupBasic": "Basic",
       "groupWeb": "Web Login & Personal Config",
       "groupHelp": "Help Card",
@@ -412,6 +514,102 @@ export const LOCALES = {
       "loadFailed": "Failed to load plugin settings",
       "loading": "Loading...",
       "invalidNumber": "Please enter a valid number"
+    },
+    "sidebar": {
+      "title": "Cloud Game Assistant",
+      "subtitle": "Admin Console"
+    },
+    "nav": {
+      "overview": "Overview",
+      "connection": "Connection & Update",
+      "store": "Game Store",
+      "schedule": "Daily Schedules",
+      "accounts": "Accounts & Auto-Daily",
+      "queue": "Global Queue",
+      "settings": "Settings",
+      "legacy": "Legacy Console"
+    },
+    "overview": {
+      "title": "Overview",
+      "desc": "CloudGameManager connection, games and queue at a glance",
+      "connectionState": "Connection",
+      "managerVersion": "CloudGameManager Version",
+      "gamesInstalled": "Installed / All Games",
+      "runningTasks": "Running Games",
+      "boundAccounts": "Bound Accounts",
+      "autoDailyAccounts": "Auto-Daily Accounts",
+      "queueTitle": "Global Queue",
+      "viewQueue": "View Queue",
+      "gamesTitle": "Game Status",
+      "colGame": "Game",
+      "colState": "Status",
+      "colRun": "Running",
+      "colTransport": "Transport",
+      "colTime": "Daily Time",
+      "noGames": "No game data",
+      "connected": "Connected",
+      "connectionError": "Connection failed",
+      "unconfigured": "Not configured",
+      "queueEmpty": "Queue idle",
+      "queueWaiting": "{count} waiting task(s)",
+      "loginWaiting": "{count} waiting login(s)"
+    },
+    "queue": {
+      "title": "Global Shared Queue",
+      "desc": "View the CloudGameManager shared queue current task, waiting queue and login queue",
+      "refresh": "Refresh Queue",
+      "taskQueue": "Task Queue",
+      "loginQueue": "Login Queue",
+      "stopCurrent": "Stop Current Task",
+      "clearWaiting": "Clear Waiting Queue",
+      "stopLogin": "Stop Current Login",
+      "clearLogin": "Clear Waiting Logins",
+      "current": "Running",
+      "loginCurrent": "Logging in",
+      "empty": "Idle",
+      "emptyWaiting": "Waiting queue is empty",
+      "cancel": "Cancel",
+      "actionDone": "Queue action completed",
+      "actionFailed": "Queue action failed",
+      "loadFailed": "Failed to load queue",
+      "kindLogin": "Web Login",
+      "kindSingle": "Single Task",
+      "kindRunTasks": "Daily Task",
+      "confirmClear": "Clear all waiting tasks in this queue?"
+    },
+    "legacy": {
+      "title": "Legacy Console (Retained)",
+      "desc": "The original single-page console is fully retained here for reference; use the feature pages on the left for daily operations."
+    },
+    "page": {
+      "overview": {
+        "title": "Overview",
+        "desc": "Connection, games and queue at a glance"
+      },
+      "connection": {
+        "title": "Connection & Update",
+        "desc": "Configure the CloudGameManager connection and manage its version and self-update"
+      },
+      "store": {
+        "title": "Game Store",
+        "desc": "Pick a game and manage install, update and runtime"
+      },
+      "schedule": {
+        "title": "Daily Schedules",
+        "desc": "Configure each game's daily time, timeout and trigger word"
+      },
+      "accounts": {
+        "title": "Accounts & Auto-Daily",
+        "desc": "Inspect bound accounts and auto-daily subscriptions, and clean them up"
+      },
+      "queue": {
+        "title": "Global Queue",
+        "desc": "View the shared queue's current task, waiting queue and login queue"
+      },
+      "settings": {
+        "title": "Settings",
+        "desc": "Edit plugin settings; some take effect after reloading the plugin"
+      }
     }
   },
   "ja-JP": {
@@ -497,7 +695,8 @@ export const LOCALES = {
       "sidecarRunning": "ネイティブ側車: 稼働中",
       "sidecarReady": "ネイティブ側車: 利用可能",
       "sidecarUnavailable": "ネイティブ側車: 未検出",
-      "sidecarUnavailableWarn": "CloudGameManager で cgm-webrtc ネイティブサイドカーが検出されていません。タスク実行時にブラウザモードへフォールバックする可能性があります。"
+      "sidecarUnavailableWarn": "CloudGameManager で cgm-webrtc ネイティブサイドカーが検出されていません。タスク実行時にブラウザモードへフォールバックする可能性があります。",
+      "detailTitle": "選択中のゲーム"
     },
     "sched": {
       "title": "ゲーム別日次実行時刻・タイムアウト設定",
@@ -518,7 +717,8 @@ export const LOCALES = {
       "invalidTimeout": "タスクタイムアウトは 1〜180 の整数（分）で入力してください",
       "invalidTrigger": "ショートカットコマンドは空にできません",
       "invalidTasks": "デフォルト日次タスクは空にできません",
-      "disabledShort": "無効"
+      "disabledShort": "無効",
+      "tableTitle": "全ゲームのスケジュール一覧"
     },
     "status": {
       "unknown": "不明",
@@ -576,7 +776,8 @@ export const LOCALES = {
       "confirmRemoveAccount": "[{game}] ユーザー {user} の連携アカウント「{alias}」を削除しますか？不要な購読の削除と有効な Web リンクの失効が行われます。",
       "confirmRemoveSub": "[{game}] ユーザー {user} の孤立した自動日次購読を削除しますか？",
       "orphanTitle": "孤立した自動日次購読",
-      "orphanDesc": "データベースに残っている購読レコードですが、対応するゲーム・ユーザーに自動日次有効な連携アカウントがありません。"
+      "orphanDesc": "データベースに残っている購読レコードですが、対応するゲーム・ユーザーに自動日次有効な連携アカウントがありません。",
+      "orphanSectionTitle": "孤立した購読"
     },
     "tabs": {
       "console": "コンソール",
@@ -585,7 +786,7 @@ export const LOCALES = {
     "settings": {
       "title": "プラグイン設定",
       "desc": "プラグイン設定を変更します。一部はプラグインの再読み込み後に反映されます",
-      "connHint": "CloudGameManager の接続設定は「コンソール」ページで変更してください。",
+      "connHint": "CloudGameManager の接続設定は「接続と更新」ページで変更してください。",
       "groupBasic": "基本",
       "groupWeb": "Web ログインと個人設定",
       "groupHelp": "ヘルプ画像",
@@ -619,6 +820,102 @@ export const LOCALES = {
       "loadFailed": "プラグイン設定の読み込みに失敗しました",
       "loading": "読み込み中...",
       "invalidNumber": "有効な数値を入力してください"
+    },
+    "sidebar": {
+      "title": "クラウドゲームアシスタント",
+      "subtitle": "管理コンソール"
+    },
+    "nav": {
+      "overview": "概要",
+      "connection": "接続と更新",
+      "store": "ゲームストア",
+      "schedule": "日次スケジュール",
+      "accounts": "アカウントと自動日次",
+      "queue": "グローバルキュー",
+      "settings": "設定",
+      "legacy": "旧版コンソール"
+    },
+    "overview": {
+      "title": "実行概要",
+      "desc": "CloudGameManager の接続・ゲーム・キューの状態一覧",
+      "connectionState": "接続状態",
+      "managerVersion": "CloudGameManager バージョン",
+      "gamesInstalled": "インストール済み / 全ゲーム",
+      "runningTasks": "実行中のゲーム",
+      "boundAccounts": "連携アカウント",
+      "autoDailyAccounts": "自動日次アカウント",
+      "queueTitle": "グローバルキュー",
+      "viewQueue": "キューを表示",
+      "gamesTitle": "ゲーム状態",
+      "colGame": "ゲーム",
+      "colState": "状態",
+      "colRun": "実行中",
+      "colTransport": "転送モード",
+      "colTime": "日次時刻",
+      "noGames": "ゲームデータがありません",
+      "connected": "接続済み",
+      "connectionError": "接続失敗",
+      "unconfigured": "未設定",
+      "queueEmpty": "キューは空き",
+      "queueWaiting": "待機タスク {count} 件",
+      "loginWaiting": "待機ログイン {count} 件"
+    },
+    "queue": {
+      "title": "グローバル共有キュー",
+      "desc": "CloudGameManager 共有キューの現在のタスク・待機キュー・ログインキューを表示します",
+      "refresh": "キューを更新",
+      "taskQueue": "タスクキュー",
+      "loginQueue": "ログインキュー",
+      "stopCurrent": "現在のタスクを停止",
+      "clearWaiting": "待機キューをクリア",
+      "stopLogin": "現在のログインを停止",
+      "clearLogin": "ログイン待機をクリア",
+      "current": "実行中",
+      "loginCurrent": "ログイン中",
+      "empty": "空き",
+      "emptyWaiting": "待機キューは空です",
+      "cancel": "キャンセル",
+      "actionDone": "キュー操作が完了しました",
+      "actionFailed": "キュー操作に失敗しました",
+      "loadFailed": "キューの読み込みに失敗しました",
+      "kindLogin": "Web ログイン",
+      "kindSingle": "単一タスク",
+      "kindRunTasks": "日次タスク",
+      "confirmClear": "このキューの待機タスクをすべてクリアしますか？"
+    },
+    "legacy": {
+      "title": "旧版コンソール（保留）",
+      "desc": "元の単一ページコンソールは参照用としてそのまま完全に残しています。日常操作は左側の各機能ページを使用してください。"
+    },
+    "page": {
+      "overview": {
+        "title": "概要",
+        "desc": "接続・ゲーム・キューの状態を一覧"
+      },
+      "connection": {
+        "title": "接続と更新",
+        "desc": "CloudGameManager の接続を設定し、バージョンと自己更新を管理"
+      },
+      "store": {
+        "title": "ゲームストア",
+        "desc": "ゲームを選んでインストール・更新・起動を管理"
+      },
+      "schedule": {
+        "title": "日次スケジュール",
+        "desc": "各ゲームの日次時刻・タイムアウト・トリガーワードを設定"
+      },
+      "accounts": {
+        "title": "アカウントと自動日次",
+        "desc": "連携アカウントと自動日次購読を確認・整理"
+      },
+      "queue": {
+        "title": "グローバルキュー",
+        "desc": "共有キューの現在タスク・待機キュー・ログインキューを表示"
+      },
+      "settings": {
+        "title": "設定",
+        "desc": "プラグイン設定を変更（一部は再読み込み後に反映）"
+      }
     }
   }
 };

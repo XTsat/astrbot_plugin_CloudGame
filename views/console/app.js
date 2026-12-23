@@ -48,13 +48,23 @@ import { LOCALES } from './locales/locales.js';
   let accOnlyAutoDaily = false;
   let accSearchText = '';
   let accActionBusy = false;
-  let activeTab = 'console';
+  let activePage = 'overview';
   let settingsLoaded = false;
   let settingsSaving = false;
+  let queueData = null;
+
+  function inLegacyPage(el) {
+    try {
+      return Boolean(el && el.closest && el.closest('#pageLegacy'));
+    } catch (_) {
+      return false;
+    }
+  }
 
   function applyI18n() {
     document.title = t('title');
     document.querySelectorAll('[data-i18n]').forEach((el) => {
+      if (inLegacyPage(el)) return;
       const k = el.getAttribute('data-i18n');
       const translated = t(k);
       if (translated && translated !== k) {
@@ -62,6 +72,7 @@ import { LOCALES } from './locales/locales.js';
       }
     });
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      if (inLegacyPage(el)) return;
       const k = el.getAttribute('data-i18n-placeholder');
       const translated = t(k);
       if (translated && translated !== k) {
@@ -1034,6 +1045,7 @@ import { LOCALES } from './locales/locales.js';
       renderScheduleDropdown();
       renderOverviewTable();
       renderAccountGameFilterOptions();
+      renderOverviewPage();
     } catch (err) {
       showToast(err.message || 'Load failed', true);
     }
@@ -1041,25 +1053,25 @@ import { LOCALES } from './locales/locales.js';
 
   async function refreshOverview() {
     await Promise.all([refreshOverviewOnly(), refreshAccounts()]);
+    if (activePage === 'queue') await loadQueue();
   }
 
-  function setActiveTab(tab) {
-    const next = tab === 'settings' ? 'settings' : 'console';
-    activeTab = next;
-    const consolePanel = $('tabPanelConsole');
-    const settingsPanel = $('tabPanelSettings');
-    const consoleBtn = $('tabConsoleBtn');
-    const settingsBtn = $('tabSettingsBtn');
-    if (consolePanel) consolePanel.classList.toggle('hidden', next !== 'console');
-    if (settingsPanel) settingsPanel.classList.toggle('hidden', next !== 'settings');
-    [[consoleBtn, 'console'], [settingsBtn, 'settings']].forEach(([btn, name]) => {
-      if (!btn) return;
-      btn.classList.toggle('is-active', next === name);
-      if (typeof btn.setAttribute === 'function') {
-        btn.setAttribute('aria-selected', next === name ? 'true' : 'false');
-      }
+  const PAGE_NAMES = ['overview', 'connection', 'store', 'schedule', 'accounts', 'queue', 'settings', 'legacy'];
+
+  function setActivePage(page) {
+    const next = PAGE_NAMES.includes(page) ? page : 'overview';
+    activePage = next;
+    document.querySelectorAll('.page-section').forEach((section) => {
+      section.classList.toggle('hidden', section.getAttribute('data-page') !== next);
+    });
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      const on = btn.getAttribute('data-page') === next;
+      btn.classList.toggle('is-active', on);
+      if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     if (next === 'settings' && !settingsLoaded) loadSettings();
+    if (next === 'queue') loadQueue();
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
 
   function setSettingsMsg(msg, kind) {
@@ -1332,10 +1344,235 @@ import { LOCALES } from './locales/locales.js';
     }
   }
 
+
+  function createEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+
+  function queueParts(snap) {
+    const s = snap && typeof snap === 'object' ? snap : {};
+    let loginCurrent = s.login_current || null;
+    let loginWaiting = Array.isArray(s.login_waiting) ? s.login_waiting : [];
+    if (s.queues && typeof s.queues === 'object' && s.queues.login) {
+      const lq = s.queues.login;
+      if (!loginCurrent) loginCurrent = lq.current || null;
+      if (!loginWaiting.length && Array.isArray(lq.waiting)) loginWaiting = lq.waiting;
+    }
+    return {
+      current: s.current || null,
+      waiting: Array.isArray(s.waiting) ? s.waiting : [],
+      loginCurrent: loginCurrent || null,
+      loginWaiting: loginWaiting,
+    };
+  }
+
+  function queueKindLabel(kind) {
+    const k = String(kind || '');
+    if (k === 'login_session') return t('queue.kindLogin');
+    if (k === 'single_task') return t('queue.kindSingle');
+    if (k === 'run_tasks') return t('queue.kindRunTasks');
+    return k || '-';
+  }
+
+  function queueItemText(item) {
+    const row = item && typeof item === 'object' ? item : {};
+    const requester = row.requester && typeof row.requester === 'object' ? row.requester : {};
+    const gid = String(row.game_id || '');
+    const sched = ((overview && overview.schedules) || []).find((s) => s && s.game_id === gid);
+    const game = (sched && sched.display_name) || row.game_label || gid || '-';
+    const alias = String(requester.alias || row.account_tag || '');
+    const uid = String(requester.user_id || '');
+    const parts = [`#${row.task_id !== undefined ? row.task_id : '-'}`, `[${game}]`, queueKindLabel(row.kind)];
+    if (alias) parts.push(alias);
+    if (uid) parts.push(`QQ ${uid}`);
+    if (row.status) parts.push(`(${row.status})`);
+    return parts.join(' ');
+  }
+
+  function renderOverviewPage() {
+    const data = overview || {};
+    const conn = data.connection || {};
+    const catalog = Array.isArray(data.catalog) ? data.catalog : [];
+    const stats = data.binding_stats || {};
+    const connected = Boolean(data.connected);
+
+    const connEl = $('ovConnState');
+    if (connEl) {
+      if (connected) {
+        connEl.textContent = t('overview.connected');
+        connEl.className = 'stat-value ok';
+      } else if (conn.server_url) {
+        connEl.textContent = t('overview.connectionError');
+        connEl.className = 'stat-value err';
+      } else {
+        connEl.textContent = t('overview.unconfigured');
+        connEl.className = 'stat-value';
+      }
+    }
+    const mgrEl = $('ovManagerVersion');
+    if (mgrEl) mgrEl.textContent = data.manager_version || '-';
+    const installed = catalog.filter((item) => item && item.installed).length;
+    const running = catalog.filter((item) => item && item.process && item.process.running).length;
+    let accounts = 0;
+    let autoDaily = 0;
+    Object.values(stats).forEach((value) => {
+      if (value && typeof value === 'object') {
+        accounts += Number(value.accounts || 0);
+        autoDaily += Number(value.auto_daily || 0);
+      }
+    });
+    const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+    setText('ovGamesInstalled', `${installed} / ${catalog.length}`);
+    setText('ovRunningCount', String(running));
+    setText('ovBoundAccounts', String(accounts));
+    setText('ovAutoDailyAccounts', String(autoDaily));
+
+    const parts = queueParts(data.queue || {});
+    const summaryBits = [];
+    if (parts.current) summaryBits.push(`${t('queue.current')}: ${queueItemText(parts.current)}`);
+    else summaryBits.push(t('overview.queueEmpty'));
+    if (parts.waiting.length) summaryBits.push(t('overview.queueWaiting', { count: parts.waiting.length }));
+    if (parts.loginCurrent) summaryBits.push(`${t('queue.loginCurrent')}: ${queueItemText(parts.loginCurrent)}`);
+    if (parts.loginWaiting.length) summaryBits.push(t('overview.loginWaiting', { count: parts.loginWaiting.length }));
+    const summaryEl = $('ovQueueSummary');
+    if (summaryEl) summaryEl.textContent = summaryBits.join(' · ');
+
+    const tbody = $('ovGamesTableBody');
+    if (!tbody) return;
+    tbody.replaceChildren();
+    if (!catalog.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 5;
+      td.className = 'empty-cell';
+      td.textContent = t('overview.noGames');
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    catalog.forEach((item) => {
+      const spec = (item && item.spec) || {};
+      const gid = String(spec.id || '');
+      const sched = ((data.schedules || []).find((s) => s && s.game_id === gid)) || {};
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      tdName.textContent = `${spec.game_name || spec.name || gid} (${gid})`;
+      const tdState = document.createElement('td');
+      const pill = document.createElement('span');
+      const st = statusLabelForGame(item);
+      pill.className = 'pill ' + st.cls;
+      pill.textContent = st.text;
+      tdState.appendChild(pill);
+      const tdRun = document.createElement('td');
+      tdRun.textContent = item.process && item.process.running ? '✓' : '-';
+      const tdTrans = document.createElement('td');
+      tdTrans.textContent = item.installed
+        ? (getGameTransportMode(item) === 'native' ? t('store.transportNativeShort') : t('store.transportBrowserShort'))
+        : '-';
+      const tdTime = document.createElement('td');
+      tdTime.textContent = sched.auto_daily_enabled
+        ? sched.auto_daily_time
+        : (sched.auto_daily_time ? `${sched.auto_daily_time} (${t('sched.disabledShort')})` : '-');
+      tr.appendChild(tdName);
+      tr.appendChild(tdState);
+      tr.appendChild(tdRun);
+      tr.appendChild(tdTrans);
+      tr.appendChild(tdTime);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderQueueCurrent(elId, item, emptyKey) {
+    const el = $(elId);
+    if (!el) return;
+    el.replaceChildren();
+    if (!item) {
+      el.appendChild(createEl('span', 'muted', t(emptyKey)));
+      return;
+    }
+    el.appendChild(createEl('span', 'queue-item-text', queueItemText(item)));
+  }
+
+  function renderQueueWaiting(hostId, items) {
+    const host = $(hostId);
+    if (!host) return;
+    host.replaceChildren();
+    if (!items || !items.length) {
+      host.appendChild(createEl('p', 'muted', t('queue.emptyWaiting')));
+      return;
+    }
+    const list = createEl('ul', 'queue-list');
+    items.forEach((item) => {
+      const li = createEl('li', 'queue-list-item');
+      li.appendChild(createEl('span', 'queue-item-text', queueItemText(item)));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm danger';
+      btn.textContent = t('queue.cancel');
+      btn.onclick = () => queueAction('cancel_task', { task_id: item && item.task_id });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    host.appendChild(list);
+  }
+
+  function renderQueuePage() {
+    const snap = queueData || (overview && overview.queue) || {};
+    const parts = queueParts(snap);
+    renderQueueCurrent('queueTaskCurrent', parts.current, 'queue.empty');
+    renderQueueWaiting('queueTaskWaiting', parts.waiting);
+    renderQueueCurrent('queueLoginCurrent', parts.loginCurrent, 'queue.empty');
+    renderQueueWaiting('queueLoginWaiting', parts.loginWaiting);
+  }
+
+  async function loadQueue() {
+    try {
+      const snap = await api('/queue');
+      queueData = snap && typeof snap === 'object' ? snap : {};
+      renderQueuePage();
+    } catch (err) {
+      showToast((err && err.message) || t('queue.loadFailed'), true);
+    }
+  }
+
+  async function queueAction(action, payload) {
+    try {
+      const data = await api('/queue/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ action }, payload || {})),
+      });
+      if (data && typeof data === 'object') queueData = data;
+      renderQueuePage();
+      showToast(t('queue.actionDone'), false);
+      await refreshOverviewOnly();
+    } catch (err) {
+      showToast((err && err.message) || t('queue.actionFailed'), true);
+    }
+  }
+
   function bindEvents() {
     $('reloadAllBtn').onclick = refreshOverview;
-    if ($('tabConsoleBtn')) $('tabConsoleBtn').onclick = () => setActiveTab('console');
-    if ($('tabSettingsBtn')) $('tabSettingsBtn').onclick = () => setActiveTab('settings');
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.onclick = () => setActivePage(btn.getAttribute('data-page'));
+    });
+    if ($('ovGoQueueBtn')) $('ovGoQueueBtn').onclick = () => setActivePage('queue');
+    if ($('refreshQueueBtn')) $('refreshQueueBtn').onclick = loadQueue;
+    if ($('queueStopTaskBtn')) $('queueStopTaskBtn').onclick = () => queueAction('stop_current', { pool: 'task' });
+    if ($('queueClearTaskBtn')) {
+      $('queueClearTaskBtn').onclick = async () => {
+        if (await confirmDialog(t('queue.confirmClear'))) queueAction('clear_waiting', { pool: 'task' });
+      };
+    }
+    if ($('queueStopLoginBtn')) $('queueStopLoginBtn').onclick = () => queueAction('stop_current', { pool: 'login' });
+    if ($('queueClearLoginBtn')) {
+      $('queueClearLoginBtn').onclick = async () => {
+        if (await confirmDialog(t('queue.confirmClear'))) queueAction('clear_waiting', { pool: 'login' });
+      };
+    }
     if ($('saveSettingsBtn')) $('saveSettingsBtn').onclick = saveSettings;
     $('storeGameSelect').onchange = onStoreGameSelected;
     $('schedGameSelect').onchange = () => onSchedGameSelected(false);
@@ -1614,6 +1851,7 @@ import { LOCALES } from './locales/locales.js';
     }
     applyI18n();
     bindEvents();
+    setActivePage('overview');
     refreshOverview();
   }).catch((err) => {
     document.body.innerHTML = '<p style="padding:24px;font-size:16px;">视图初始化失败：' + String((err && err.message) || err) + '</p>';
