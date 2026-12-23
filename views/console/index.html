@@ -15,13 +15,10 @@
         <span data-i18n="sidebar.subtitle">管理控制台</span>
       </div>
       <nav class="side-nav" role="tablist" aria-label="云游戏控制台页面">
-        <button id="navOverviewBtn" class="nav-item is-active" type="button" role="tab" aria-selected="true" data-page="overview" data-i18n="nav.overview">概览</button>
-        <button id="navConnectionBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="connection" data-i18n="nav.connection">连接与更新</button>
-        <button id="navStoreBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="store" data-i18n="nav.store">云游戏商店</button>
-        <button id="navScheduleBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="schedule" data-i18n="nav.schedule">每日调度</button>
+        <button id="navConsoleBtn" class="nav-item is-active" type="button" role="tab" aria-selected="true" data-page="console" data-i18n="nav.console">游戏控制台</button>
         <button id="navAccountsBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="accounts" data-i18n="nav.accounts">账号与自动每日</button>
         <button id="navQueueBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="queue" data-i18n="nav.queue">全局队列</button>
-        <button id="navSettingsBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="settings" data-i18n="nav.settings">设置</button>
+        <button id="navSystemBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="system" data-i18n="nav.system">系统与设置</button>
         <button id="navLegacyBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="legacy" data-i18n="nav.legacy">旧版控制台</button>
       </nav>
     </aside>
@@ -30,7 +27,7 @@
       <header class="page-head" id="globalPageHead">
         <div>
           <h1 data-i18n="title">云游戏管理控制台</h1>
-          <p class="muted" data-i18n="subtitle">统一管理 CloudGameManager 游戏商店安装、各游戏每日执行时间与任务超时</p>
+          <p class="muted" data-i18n="subtitle">统一管理 CloudGameManager 游戏安装、各游戏每日执行时间与任务超时</p>
         </div>
         <div class="head-actions">
           <span id="connBadge" class="pill muted-pill">...</span>
@@ -40,17 +37,141 @@
 
       <div id="toast" class="toast hidden"></div>
 
-<section class="page-section" id="pageOverview" data-page="overview">
+      <section class="page-section" id="pageConsole" data-page="console">
         <div class="page-lead">
-          <h2 data-i18n="page.overview.title">概览</h2>
-          <p class="muted" data-i18n="page.overview.desc">连接、游戏与队列状态一目了然</p>
+          <h2 data-i18n="page.console.title">游戏控制台</h2>
+          <p class="muted" data-i18n="page.console.desc">点击顶部游戏图片切换，集中管理所选游戏的运行状态、安装与每日调度</p>
         </div>
 
-        <div class="card">
+        <section class="game-switcher-wrap">
+          <div class="switcher-head">
+            <h3 class="section-title" data-i18n="console.switcherTitle">选择游戏</h3>
+            <span class="muted small" data-i18n="console.switcherHint">点击图片切换游戏</span>
+          </div>
+          <div id="gameSwitcher" class="game-switcher" role="tablist" aria-label="云游戏切换"></div>
+        </section>
+        <select id="storeGameSelect" class="visually-hidden" aria-hidden="true" tabindex="-1"></select>
+
+        <div class="console-workspace">
+          <section class="card game-hero-card">
+            <div id="storeGameMeta" class="hidden">
+              <div class="hero-head">
+                <div id="storeGameCover" class="hero-cover"></div>
+                <div class="hero-info">
+                  <div class="meta-title-row">
+                    <h2 id="storeGameName">-</h2>
+                    <div class="head-actions">
+                      <span id="storeGameTransportPill" class="pill muted-pill hidden">-</span>
+                      <span id="storeGameStatePill" class="pill">-</span>
+                    </div>
+                  </div>
+                  <p id="storeGameDesc" class="muted hero-desc"></p>
+                  <div id="storeGameTags" class="tags"></div>
+                </div>
+              </div>
+              <div class="field hero-branch">
+                <label for="storeBranchInput" data-i18n="store.branchLabel">安装分支（可选，留空使用默认）</label>
+                <input id="storeBranchInput" type="text" placeholder="默认分支" />
+              </div>
+              <div class="actions-row">
+                <button id="installGameBtn" class="btn primary" type="button" data-i18n="store.install">安装游戏</button>
+                <button id="updateGameBtn" class="btn secondary" type="button" data-i18n="store.update">更新游戏</button>
+                <button id="startGameBtn" class="btn secondary" type="button" data-i18n="store.start">启动</button>
+                <button id="stopGameBtn" class="btn secondary" type="button" data-i18n="store.stop">停止</button>
+                <button id="restartGameBtn" class="btn secondary" type="button" data-i18n="store.restart">重启</button>
+                <button id="uninstallGameBtn" class="btn danger" type="button" data-i18n="store.uninstall">卸载</button>
+              </div>
+            </div>
+            <p id="storeEmptyHint" class="muted" data-i18n="store.needConnect">请先配置并连接 CloudGameManager</p>
+            <div id="jobPanel" class="job-panel hidden">
+              <div class="meta-title-row">
+                <strong id="jobTitle">任务执行中...</strong>
+                <span id="jobProgressText" class="muted">0%</span>
+              </div>
+              <div class="progress-track"><div id="jobProgressBar" class="progress-bar" style="width:0%"></div></div>
+              <pre id="jobLogs" class="log-box"></pre>
+            </div>
+          </section>
+
+          <div class="console-side">
+            <section class="card">
+              <div class="card-head">
+                <h3 class="section-title" data-i18n="store.transportTitle">传输模式</h3>
+                <div class="head-actions">
+                  <span id="nativeSidecarBadge" class="pill muted-pill hidden">-</span>
+                </div>
+              </div>
+              <div id="storeTransportBox" class="transport-box hidden">
+                <div class="transport-row">
+                  <div class="field transport-field">
+                    <label for="storeTransportSelect" data-i18n="store.transportLabel">云游戏传输模式</label>
+                    <select id="storeTransportSelect">
+                      <option value="browser" data-i18n="store.transportBrowser">浏览器模式 (browser)</option>
+                      <option value="native" data-i18n="store.transportNative">原生协议模式 (native · 低内存)</option>
+                    </select>
+                  </div>
+                  <div class="transport-actions">
+                    <button id="saveTransportBtn" class="btn primary hidden" type="button" data-i18n="store.saveTransport">保存传输模式</button>
+                    <span id="storeTransportDirtyBadge" class="pill warn hidden" data-i18n="store.transportUnsaved">待保存</span>
+                  </div>
+                </div>
+                <p id="storeTransportHint" class="muted transport-hint" data-i18n="store.transportHint">安装或切换为原生协议模式后，云游戏推流将优先走 cgm-webrtc 侧车；若游戏正在运行且无活动任务，保存后将自动重启生效。</p>
+                <div id="storeTransportWarn" class="transport-warn hidden"></div>
+                <div id="storeTransportMsg" class="muted inline-msg hidden" style="margin-left:0;margin-top:6px;"></div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="section-title" data-i18n="sched.title">单游戏每日执行时间与超时配置</h3>
+                  <span class="muted small" data-i18n="sched.hotTip">保存后定时任务立即热更新生效</span>
+                </div>
+                <div class="head-actions">
+                  <span id="schedDirtyBadge" class="pill warn hidden" data-i18n="sched.unsaved">有未保存修改</span>
+                  <button id="saveSchedBtnTop" class="btn primary" type="button" data-i18n="sched.save">保存该游戏配置</button>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="schedEnabledCheck" data-i18n="sched.enabledLabel">自动每日调度开关</label>
+                  <label class="toggle-box">
+                    <input id="schedEnabledCheck" type="checkbox" />
+                    <span data-i18n="sched.enabledText">启用该游戏的每日自动队列执行</span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label for="schedTimeInput" data-i18n="sched.dailyTime">每日执行时间 (HH:MM)</label>
+                  <input id="schedTimeInput" type="time" value="05:00" />
+                </div>
+              </div>
+              <div class="grid-3" style="margin-top:10px;">
+                <div class="field">
+                  <label for="schedTimeoutInput" data-i18n="sched.timeout">单任务超时时间（分钟）</label>
+                  <input id="schedTimeoutInput" type="number" min="1" max="180" value="30" />
+                </div>
+                <div class="field">
+                  <label for="schedTriggerInput" data-i18n="sched.trigger">快捷指令触发词（重载生效）</label>
+                  <input id="schedTriggerInput" type="text" placeholder="okww" />
+                </div>
+                <div class="field">
+                  <label for="schedDefaultTasksInput" data-i18n="sched.defaultTasks">默认每日任务列表（英文逗号分隔）</label>
+                  <input id="schedDefaultTasksInput" type="text" placeholder="DailyTask" />
+                </div>
+              </div>
+              <div class="actions-row">
+                <button id="saveSchedBtn" class="btn primary" type="button" data-i18n="sched.save">保存该游戏配置</button>
+                <span id="schedMsg" class="muted inline-msg"></span>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="card">
           <div class="card-head">
             <div>
               <h2 data-i18n="overview.title">运行概览</h2>
-              <span class="muted" style="font-size:12px;" data-i18n="overview.desc">CloudGameManager 连接、游戏与队列状态一览</span>
+              <span class="muted small" data-i18n="overview.desc">CloudGameManager 连接、游戏与队列状态一览</span>
             </div>
           </div>
           <div class="stat-grid">
@@ -79,280 +200,37 @@
               <strong id="ovAutoDailyAccounts" class="stat-value">-</strong>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="card">
+        <section class="card">
           <div class="card-head">
             <h2 data-i18n="overview.queueTitle">全局队列</h2>
             <button id="ovGoQueueBtn" class="btn secondary" type="button" data-i18n="overview.viewQueue">查看队列</button>
           </div>
           <div id="ovQueueSummary" class="muted">-</div>
-        </div>
+        </section>
 
-        <div class="card">
-          <div class="card-head"><h2 data-i18n="overview.gamesTitle">游戏状态</h2></div>
+        <section class="card">
+          <div class="card-head">
+            <h3 class="section-title" data-i18n="sched.tableTitle">全部游戏调度概览</h3>
+            <span class="muted small" data-i18n="console.tableHint">点击行切换上方游戏</span>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th data-i18n="overview.colGame">游戏</th>
-                  <th data-i18n="overview.colState">状态</th>
-                  <th data-i18n="overview.colRun">运行中</th>
-                  <th data-i18n="overview.colTransport">传输模式</th>
-                  <th data-i18n="overview.colTime">每日时间</th>
+                  <th data-i18n="table.game">游戏</th>
+                  <th data-i18n="table.status">后端状态</th>
+                  <th data-i18n="table.transport">传输模式</th>
+                  <th data-i18n="table.dailyTime">每日时间</th>
+                  <th data-i18n="table.timeout">超时(分)</th>
+                  <th data-i18n="table.trigger">触发词</th>
+                  <th data-i18n="table.accounts">绑定账号/自动每日</th>
                 </tr>
               </thead>
-              <tbody id="ovGamesTableBody"></tbody>
+              <tbody id="overviewTableBody"></tbody>
             </table>
           </div>
-        </div>
-      </section>
-
-      <section class="page-section hidden" id="pageConnection" data-page="connection">
-        <div class="page-lead">
-          <h2 data-i18n="page.connection.title">连接与更新</h2>
-          <p class="muted" data-i18n="page.connection.desc">配置 CloudGameManager 连接，管理版本与自更新</p>
-        </div>
-
-        <div class="split-2">
-    <!-- 1. CloudGameManager Connection -->
-    <section class="card">
-      <div class="card-head">
-        <h2 data-i18n="conn.title">CloudGameManager 连接配置</h2>
-        <button id="migrateLegacyBtn" class="btn secondary hidden" type="button" data-i18n="conn.migrate">迁移旧版 OK-WW 绑定</button>
-      </div>
-      <div class="grid-3">
-        <div class="field">
-          <label for="serverUrlInput" data-i18n="conn.serverUrl">CloudGameManager 地址</label>
-          <input id="serverUrlInput" type="text" placeholder="http://127.0.0.1:15080" />
-        </div>
-        <div class="field">
-          <label for="accessTokenInput" data-i18n="conn.accessToken">访问令牌 (Bearer Token)</label>
-          <input id="accessTokenInput" type="password" placeholder="留空表示保持当前令牌不变" autocomplete="new-password" />
-        </div>
-        <div class="field">
-          <label for="publicUrlInput" data-i18n="conn.publicUrl">对外 HTTPS 反代地址</label>
-          <input id="publicUrlInput" type="text" placeholder="https://bot.example.com" />
-        </div>
-      </div>
-      <div class="actions-row">
-        <button id="saveConnBtn" class="btn primary" type="button" data-i18n="conn.save">保存连接配置</button>
-        <button id="testConnBtn" class="btn secondary" type="button" data-i18n="conn.test">测试连通性</button>
-        <span id="connMsg" class="muted inline-msg"></span>
-      </div>
-          </section>
-
-      <div id="mgrUpdateBox" class="card mgr-update-box hidden">
-        <div class="meta-title-row">
-          <strong data-i18n="mgrUpdate.title">CloudGameManager 版本与自更新</strong>
-          <span id="mgrUpdateBadge" class="pill muted-pill">-</span>
-        </div>
-
-        <div id="mgrUpdateUnsupportedHint" class="muted hidden" style="margin-top:8px;" data-i18n="mgrUpdate.unsupportedHint">当前连接的 CloudGameManager 版本暂不支持远程自更新接口。</div>
-
-        <div id="mgrUpdateDetails">
-          <div class="mgr-update-grid">
-            <div class="mgr-kv">
-              <span class="mgr-kv-label" data-i18n="mgrUpdate.currentVersion">当前版本 / Commit</span>
-              <span id="mgrCurrentVersionText" class="mono-val">-</span>
-            </div>
-            <div class="mgr-kv">
-              <span class="mgr-kv-label" data-i18n="mgrUpdate.remoteSha">远程最新 Commit</span>
-              <span id="mgrRemoteShaText" class="mono-val">-</span>
-            </div>
-            <div class="mgr-kv">
-              <span class="mgr-kv-label" data-i18n="mgrUpdate.modeLabel">部署模式 / 分支</span>
-              <span id="mgrModeBranchText" class="mono-val">-</span>
-            </div>
-            <div class="mgr-kv">
-              <span class="mgr-kv-label" data-i18n="mgrUpdate.lastChecked">上次检查时间</span>
-              <span id="mgrLastCheckedText" class="mono-val">-</span>
-            </div>
-          </div>
-
-          <div id="mgrUpdateErrorText" class="mgr-update-err hidden"></div>
-
-          <div id="mgrUpdateCommitsWrap" class="mgr-commits-wrap hidden">
-            <div class="mgr-kv-label" data-i18n="mgrUpdate.commitsTitle">待更新提交预览</div>
-            <ul id="mgrUpdateCommitsList" class="mgr-commits-list"></ul>
-          </div>
-
-          <div class="actions-row">
-            <button id="checkMgrUpdateBtn" class="btn secondary" type="button" data-i18n="mgrUpdate.check">检查更新</button>
-            <button id="applyMgrUpdateBtn" class="btn primary" type="button" data-i18n="mgrUpdate.apply">更新 CloudGameManager</button>
-            <span id="mgrUpdateMsg" class="muted inline-msg"></span>
-          </div>
-
-          <div id="mgrUpdateJobPanel" class="job-panel hidden">
-            <div class="meta-title-row">
-              <strong id="mgrUpdateJobTitle">-</strong>
-              <span id="mgrUpdateJobProgressText" class="muted">0%</span>
-            </div>
-            <div class="progress-track"><div id="mgrUpdateJobProgressBar" class="progress-bar" style="width:0%"></div></div>
-            <pre id="mgrUpdateJobLogs" class="log-box"></pre>
-          </div>
-        </div>
-      </div>
-        </div>
-      </section>
-
-      <section class="page-section hidden" id="pageStore" data-page="store">
-        <div class="page-lead">
-          <h2 data-i18n="page.store.title">云游戏商店</h2>
-          <p class="muted" data-i18n="page.store.desc">选择云游戏并完成安装、更新与运行控制</p>
-        </div>
-
-        <div class="split-2">
-          <section class="card">
-
-      <div class="card-head">
-        <h2 data-i18n="store.title">云游戏商店与安装管理</h2>
-        <div class="head-actions">
-          <span id="nativeSidecarBadge" class="pill muted-pill hidden">-</span>
-          <span id="storeStatusBadge" class="pill muted-pill">-</span>
-        </div>
-      </div>
-      <p class="muted" data-i18n="store.desc">从 CloudGameManager 支持列表中下拉选择云游戏进行安装、更新或启停。</p>
-
-      <div class="grid-2" style="margin-top:12px;">
-        <div class="field">
-          <label for="storeGameSelect" data-i18n="store.selectLabel">选择云游戏（商店列表）</label>
-          <select id="storeGameSelect"></select>
-        </div>
-        <div class="field">
-          <label for="storeBranchInput" data-i18n="store.branchLabel">安装分支（可选，留空使用默认）</label>
-          <input id="storeBranchInput" type="text" placeholder="默认分支" />
-        </div>
-      </div>
-            <div class="actions-row">
-        <button id="installGameBtn" class="btn primary" type="button" data-i18n="store.install">安装游戏</button>
-        <button id="updateGameBtn" class="btn secondary" type="button" data-i18n="store.update">更新游戏</button>
-        <button id="startGameBtn" class="btn secondary" type="button" data-i18n="store.start">启动</button>
-        <button id="stopGameBtn" class="btn secondary" type="button" data-i18n="store.stop">停止</button>
-        <button id="restartGameBtn" class="btn secondary" type="button" data-i18n="store.restart">重启</button>
-        <button id="uninstallGameBtn" class="btn danger" type="button" data-i18n="store.uninstall">卸载</button>
-      </div>
-            <div id="jobPanel" class="job-panel hidden">
-        <div class="meta-title-row">
-          <strong id="jobTitle">任务执行中...</strong>
-          <span id="jobProgressText" class="muted">0%</span>
-        </div>
-        <div class="progress-track"><div id="jobProgressBar" class="progress-bar" style="width:0%"></div></div>
-        <pre id="jobLogs" class="log-box"></pre>
-      </div>
-          </section>
-
-          <section class="card">
-            <div class="card-head"><h3 class="section-title" data-i18n="store.detailTitle">所选游戏</h3></div>
-            <div id="storeGameMeta" class="meta-box hidden">
-                    <div class="meta-title-row">
-                      <strong id="storeGameName">-</strong>
-                      <div class="head-actions">
-                        <span id="storeGameTransportPill" class="pill muted-pill hidden">-</span>
-                        <span id="storeGameStatePill" class="pill">-</span>
-                      </div>
-                    </div>
-                    <p id="storeGameDesc" class="muted" style="margin:6px 0 8px;"></p>
-                    <div id="storeGameTags" class="tags"></div>
-                  </div>
-            <div id="storeTransportBox" class="transport-box hidden">
-                    <div class="transport-row">
-                      <div class="field transport-field">
-                        <label for="storeTransportSelect" data-i18n="store.transportLabel">云游戏传输模式</label>
-                        <select id="storeTransportSelect">
-                          <option value="browser" data-i18n="store.transportBrowser">浏览器模式 (browser)</option>
-                          <option value="native" data-i18n="store.transportNative">原生协议模式 (native · 低内存)</option>
-                        </select>
-                      </div>
-                      <div class="transport-actions">
-                        <button id="saveTransportBtn" class="btn primary hidden" type="button" data-i18n="store.saveTransport">保存传输模式</button>
-                        <span id="storeTransportDirtyBadge" class="pill warn hidden" data-i18n="store.transportUnsaved">待保存</span>
-                      </div>
-                    </div>
-                    <p id="storeTransportHint" class="muted transport-hint" data-i18n="store.transportHint">安装或切换为原生协议模式后，云游戏推流将优先走 cgm-webrtc 侧车；若游戏正在运行且无活动任务，保存后将自动重启生效。</p>
-                    <div id="storeTransportWarn" class="transport-warn hidden"></div>
-                    <div id="storeTransportMsg" class="muted inline-msg hidden" style="margin-left:0;margin-top:6px;"></div>
-                  </div>
-          </section>
-        </div>
-      </section>
-
-      <section class="page-section hidden" id="pageSchedule" data-page="schedule">
-        <div class="page-lead">
-          <h2 data-i18n="page.schedule.title">每日调度</h2>
-          <p class="muted" data-i18n="page.schedule.desc">为每个游戏配置每日自动执行时间、超时与触发词</p>
-        </div>
-
-        <section class="card">
-      <div class="card-head">
-        <div>
-          <h2 data-i18n="sched.title">单游戏每日执行时间与超时配置</h2>
-          <span class="muted" style="font-size:12px;" data-i18n="sched.hotTip">保存后定时任务立即热更新生效</span>
-        </div>
-        <div class="head-actions">
-          <span id="schedDirtyBadge" class="pill warn hidden" data-i18n="sched.unsaved">有未保存修改</span>
-          <button id="saveSchedBtnTop" class="btn primary" type="button" data-i18n="sched.save">保存该游戏配置</button>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="schedGameSelect" data-i18n="sched.selectGame">切换要配置的游戏</label>
-          <select id="schedGameSelect"></select>
-        </div>
-        <div class="field">
-          <label for="schedEnabledCheck" data-i18n="sched.enabledLabel">自动每日调度开关</label>
-          <label class="toggle-box">
-            <input id="schedEnabledCheck" type="checkbox" />
-            <span data-i18n="sched.enabledText">启用该游戏的每日自动队列执行</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="grid-3" style="margin-top:10px;">
-        <div class="field">
-          <label for="schedTimeInput" data-i18n="sched.dailyTime">每日执行时间 (HH:MM)</label>
-          <input id="schedTimeInput" type="time" value="05:00" />
-        </div>
-        <div class="field">
-          <label for="schedTimeoutInput" data-i18n="sched.timeout">单任务超时时间（分钟）</label>
-          <input id="schedTimeoutInput" type="number" min="1" max="180" value="30" />
-        </div>
-        <div class="field">
-          <label for="schedTriggerInput" data-i18n="sched.trigger">快捷指令触发词（重载生效）</label>
-          <input id="schedTriggerInput" type="text" placeholder="okww" />
-        </div>
-      </div>
-
-      <div class="field" style="margin-top:10px;">
-        <label for="schedDefaultTasksInput" data-i18n="sched.defaultTasks">默认每日任务列表（英文逗号分隔）</label>
-        <input id="schedDefaultTasksInput" type="text" placeholder="DailyTask" />
-      </div>
-
-      <div class="actions-row">
-        <button id="saveSchedBtn" class="btn primary" type="button" data-i18n="sched.save">保存该游戏配置</button>
-        <span id="schedMsg" class="muted inline-msg"></span>
-      </div>
-        </section>
-
-        <section class="card">
-          <div class="card-head"><h3 class="section-title" data-i18n="sched.tableTitle">全部游戏调度概览</h3></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th data-i18n="table.game">游戏</th>
-              <th data-i18n="table.status">后端状态</th>
-              <th data-i18n="table.transport">传输模式</th>
-              <th data-i18n="table.dailyTime">每日时间</th>
-              <th data-i18n="table.timeout">超时(分)</th>
-              <th data-i18n="table.trigger">触发词</th>
-              <th data-i18n="table.accounts">绑定账号/自动每日</th>
-            </tr>
-          </thead>
-          <tbody id="overviewTableBody"></tbody>
-        </table>
-      </div>
         </section>
       </section>
 
@@ -362,88 +240,87 @@
           <p class="muted" data-i18n="page.accounts.desc">查看已绑定账号与自动每日订阅，执行清理</p>
         </div>
 
-    <!-- 4. Bound Accounts & Auto-Daily Management -->
-    <section class="card" id="accountsSection">
-      <div class="card-head">
-        <div>
-          <h2 data-i18n="accounts.title">账号与自动每日管理</h2>
-          <span class="muted" style="font-size:12px;" data-i18n="accounts.desc">查看所有已绑定云游戏账号与自动每日状态，支持一键关闭自动每日、移除账号或清理孤立订阅</span>
-        </div>
-        <div class="head-actions">
-          <div class="summary-pills">
-            <span id="accTotalPill" class="pill muted-pill">-</span>
-            <span id="accAutoDailyPill" class="pill ok">-</span>
-            <span id="accSubPill" class="pill muted-pill">-</span>
+        <section class="card" id="accountsSection">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="accounts.title">账号与自动每日管理</h2>
+              <span class="muted small" data-i18n="accounts.desc">查看所有已绑定云游戏账号与自动每日状态，支持一键关闭自动每日、移除账号或清理孤立订阅</span>
+            </div>
+            <div class="head-actions">
+              <div class="summary-pills">
+                <span id="accTotalPill" class="pill muted-pill">-</span>
+                <span id="accAutoDailyPill" class="pill ok">-</span>
+                <span id="accSubPill" class="pill muted-pill">-</span>
+              </div>
+              <button id="refreshAccountsBtn" class="btn secondary" type="button" data-i18n="accounts.refresh">刷新列表</button>
+            </div>
           </div>
-          <button id="refreshAccountsBtn" class="btn secondary" type="button" data-i18n="accounts.refresh">刷新列表</button>
-        </div>
-      </div>
 
-      <div class="filter-toolbar">
-        <div class="field filter-field">
-          <label for="accGameFilter" data-i18n="accounts.filterGame">按游戏筛选</label>
-          <select id="accGameFilter">
-            <option value="" data-i18n="accounts.allGames">全部游戏</option>
-          </select>
-        </div>
-        <div class="field filter-field">
-          <label data-i18n="accounts.filterMode">状态筛选</label>
-          <div class="seg-group" role="group">
-            <button id="accFilterAllBtn" class="btn seg-btn is-active" type="button" data-i18n="accounts.filterAll">全部账号</button>
-            <button id="accFilterAutoBtn" class="btn seg-btn" type="button" data-i18n="accounts.filterOnlyAuto">仅看自动每日</button>
+          <div class="filter-toolbar">
+            <div class="field filter-field">
+              <label for="accGameFilter" data-i18n="accounts.filterGame">按游戏筛选</label>
+              <select id="accGameFilter">
+                <option value="" data-i18n="accounts.allGames">全部游戏</option>
+              </select>
+            </div>
+            <div class="field filter-field">
+              <label data-i18n="accounts.filterMode">状态筛选</label>
+              <div class="seg-group" role="group">
+                <button id="accFilterAllBtn" class="btn seg-btn is-active" type="button" data-i18n="accounts.filterAll">全部账号</button>
+                <button id="accFilterAutoBtn" class="btn seg-btn" type="button" data-i18n="accounts.filterOnlyAuto">仅看自动每日</button>
+              </div>
+            </div>
+            <div class="field filter-search">
+              <label for="accSearchInput" data-i18n="accounts.searchLabel">搜索账号</label>
+              <input id="accSearchInput" type="text" data-i18n-placeholder="accounts.searchPlaceholder" placeholder="按 QQ / 别名 / account_tag 搜索" />
+            </div>
           </div>
-        </div>
-        <div class="field filter-search">
-          <label for="accSearchInput" data-i18n="accounts.searchLabel">搜索账号</label>
-          <input id="accSearchInput" type="text" data-i18n-placeholder="accounts.searchPlaceholder" placeholder="按 QQ / 别名 / account_tag 搜索" />
-        </div>
-      </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th data-i18n="accounts.colGame">游戏</th>
-              <th data-i18n="accounts.colUser">用户 QQ</th>
-              <th data-i18n="accounts.colAlias">别名</th>
-              <th data-i18n="accounts.colAutoDaily">自动每日</th>
-              <th data-i18n="accounts.colTasks">已配置任务</th>
-              <th data-i18n="accounts.colActions">操作</th>
-            </tr>
-          </thead>
-          <tbody id="accountsTableBody"></tbody>
-        </table>
-      </div>
-      </section>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="accounts.colGame">游戏</th>
+                  <th data-i18n="accounts.colUser">用户 QQ</th>
+                  <th data-i18n="accounts.colAlias">别名</th>
+                  <th data-i18n="accounts.colAutoDaily">自动每日</th>
+                  <th data-i18n="accounts.colTasks">已配置任务</th>
+                  <th data-i18n="accounts.colActions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="accountsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
 
         <section class="card">
           <div class="card-head"><h3 class="section-title" data-i18n="accounts.orphanSectionTitle">孤立订阅</h3></div>
-<div id="orphanSubsBox" class="orphan-box hidden">
-        <div class="meta-title-row">
-          <div>
-            <strong data-i18n="accounts.orphanTitle">孤立自动每日订阅</strong>
-            <p class="muted" data-i18n="accounts.orphanDesc">以下订阅记录在数据库中仍存在，但对应的游戏用户当前没有开启自动每日的绑定账号，建议清理。</p>
+          <div id="orphanSubsBox" class="orphan-box hidden">
+            <div class="meta-title-row">
+              <div>
+                <strong data-i18n="accounts.orphanTitle">孤立自动每日订阅</strong>
+                <p class="muted" data-i18n="accounts.orphanDesc">以下订阅记录在数据库中仍存在，但对应的游戏用户当前没有开启自动每日的绑定账号，建议清理。</p>
+              </div>
+              <span id="orphanCountPill" class="pill warn">0</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="accounts.colGame">游戏</th>
+                    <th data-i18n="accounts.colUser">用户 QQ</th>
+                    <th data-i18n="accounts.colSubTarget">订阅标识</th>
+                    <th data-i18n="accounts.colActions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="orphanSubsTableBody"></tbody>
+              </table>
+            </div>
           </div>
-          <span id="orphanCountPill" class="pill warn">0</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th data-i18n="accounts.colGame">游戏</th>
-                <th data-i18n="accounts.colUser">用户 QQ</th>
-                <th data-i18n="accounts.colSubTarget">订阅标识</th>
-                <th data-i18n="accounts.colActions">操作</th>
-              </tr>
-            </thead>
-            <tbody id="orphanSubsTableBody"></tbody>
-          </table>
-        </div>
-      </div>
         </section>
       </section>
 
-<section class="page-section hidden" id="pageQueue" data-page="queue">
+      <section class="page-section hidden" id="pageQueue" data-page="queue">
         <div class="page-lead">
           <h2 data-i18n="page.queue.title">全局队列</h2>
           <p class="muted" data-i18n="page.queue.desc">查看共享队列的当前任务、等待队列与登录队列</p>
@@ -453,7 +330,7 @@
           <div class="card-head">
             <div>
               <h2 data-i18n="queue.title">全局共享队列</h2>
-              <span class="muted" style="font-size:12px;" data-i18n="queue.desc">查看 CloudGameManager 共享队列的当前任务、等待队列与登录队列</span>
+              <span class="muted small" data-i18n="queue.desc">查看 CloudGameManager 共享队列的当前任务、等待队列与登录队列</span>
             </div>
             <button id="refreshQueueBtn" class="btn secondary" type="button" data-i18n="queue.refresh">刷新队列</button>
           </div>
@@ -484,112 +361,189 @@
         </div>
       </section>
 
-      <section class="page-section hidden" id="pageSettings" data-page="settings">
+      <section class="page-section hidden" id="pageSystem" data-page="system">
         <div class="page-lead">
-          <h2 data-i18n="page.settings.title">设置</h2>
-          <p class="muted" data-i18n="page.settings.desc">修改插件配置，部分配置保存后需重载插件生效</p>
+          <h2 data-i18n="page.system.title">系统与设置</h2>
+          <p class="muted" data-i18n="page.system.desc">配置 CloudGameManager 连接与自更新，并修改插件设置</p>
         </div>
 
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2 data-i18n="settings.title">插件设置</h2>
-            <span class="muted" style="font-size:12px;" data-i18n="settings.desc">修改插件配置，部分配置保存后需重载插件生效</span>
+        <section class="card">
+          <div class="card-head">
+            <h2 data-i18n="conn.title">CloudGameManager 连接配置</h2>
+            <button id="migrateLegacyBtn" class="btn secondary hidden" type="button" data-i18n="conn.migrate">迁移旧版 OK-WW 绑定</button>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="serverUrlInput" data-i18n="conn.serverUrl">CloudGameManager 地址</label>
+              <input id="serverUrlInput" type="text" placeholder="http://127.0.0.1:15080" />
+            </div>
+            <div class="field">
+              <label for="accessTokenInput" data-i18n="conn.accessToken">访问令牌 (Bearer Token)</label>
+              <input id="accessTokenInput" type="password" placeholder="留空表示保持当前令牌不变" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label for="publicUrlInput" data-i18n="conn.publicUrl">对外 HTTPS 反代地址</label>
+              <input id="publicUrlInput" type="text" placeholder="https://bot.example.com" />
+            </div>
+          </div>
+          <div class="actions-row">
+            <button id="saveConnBtn" class="btn primary" type="button" data-i18n="conn.save">保存连接配置</button>
+            <button id="testConnBtn" class="btn secondary" type="button" data-i18n="conn.test">测试连通性</button>
+            <span id="connMsg" class="muted inline-msg"></span>
+          </div>
+        </section>
+
+        <div id="mgrUpdateBox" class="card mgr-update-box hidden">
+          <div class="meta-title-row">
+            <strong data-i18n="mgrUpdate.title">CloudGameManager 版本与自更新</strong>
+            <span id="mgrUpdateBadge" class="pill muted-pill">-</span>
+          </div>
+
+          <div id="mgrUpdateUnsupportedHint" class="muted hidden" style="margin-top:8px;" data-i18n="mgrUpdate.unsupportedHint">当前连接的 CloudGameManager 版本暂不支持远程自更新接口。</div>
+
+          <div id="mgrUpdateDetails">
+            <div class="mgr-update-grid">
+              <div class="mgr-kv">
+                <span class="mgr-kv-label" data-i18n="mgrUpdate.currentVersion">当前版本 / Commit</span>
+                <span id="mgrCurrentVersionText" class="mono-val">-</span>
+              </div>
+              <div class="mgr-kv">
+                <span class="mgr-kv-label" data-i18n="mgrUpdate.remoteSha">远程最新 Commit</span>
+                <span id="mgrRemoteShaText" class="mono-val">-</span>
+              </div>
+              <div class="mgr-kv">
+                <span class="mgr-kv-label" data-i18n="mgrUpdate.modeLabel">部署模式 / 分支</span>
+                <span id="mgrModeBranchText" class="mono-val">-</span>
+              </div>
+              <div class="mgr-kv">
+                <span class="mgr-kv-label" data-i18n="mgrUpdate.lastChecked">上次检查时间</span>
+                <span id="mgrLastCheckedText" class="mono-val">-</span>
+              </div>
+            </div>
+
+            <div id="mgrUpdateErrorText" class="mgr-update-err hidden"></div>
+
+            <div id="mgrUpdateCommitsWrap" class="mgr-commits-wrap hidden">
+              <div class="mgr-kv-label" data-i18n="mgrUpdate.commitsTitle">待更新提交预览</div>
+              <ul id="mgrUpdateCommitsList" class="mgr-commits-list"></ul>
+            </div>
+
+            <div class="actions-row">
+              <button id="checkMgrUpdateBtn" class="btn secondary" type="button" data-i18n="mgrUpdate.check">检查更新</button>
+              <button id="applyMgrUpdateBtn" class="btn primary" type="button" data-i18n="mgrUpdate.apply">更新 CloudGameManager</button>
+              <span id="mgrUpdateMsg" class="muted inline-msg"></span>
+            </div>
+
+            <div id="mgrUpdateJobPanel" class="job-panel hidden">
+              <div class="meta-title-row">
+                <strong id="mgrUpdateJobTitle">-</strong>
+                <span id="mgrUpdateJobProgressText" class="muted">0%</span>
+              </div>
+              <div class="progress-track"><div id="mgrUpdateJobProgressBar" class="progress-bar" style="width:0%"></div></div>
+              <pre id="mgrUpdateJobLogs" class="log-box"></pre>
+            </div>
           </div>
         </div>
-        <p class="muted" style="margin-bottom:10px;" data-i18n="settings.connHint">CloudGameManager 连接配置请到「连接与更新」页修改。</p>
 
-        <h3 class="settings-group-title" data-i18n="settings.groupBasic">基础</h3>
-        <div class="grid-2">
-          <div class="field">
-            <label for="setCgTrigger" data-i18n="settings.cgTrigger">全局队列指令触发词</label>
-            <input id="setCgTrigger" type="text" placeholder="cg" />
-            <p class="muted field-hint" data-i18n="settings.cgTriggerHint">修改后需重载插件生效</p>
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="settings.title">插件设置</h2>
+              <span class="muted small" data-i18n="settings.desc">修改插件配置，部分配置保存后需重载插件生效</span>
+            </div>
           </div>
-          <div class="field">
-            <label for="setAdminIds" data-i18n="settings.adminIds">管理员用户 ID</label>
-            <textarea id="setAdminIds" rows="3" data-i18n-placeholder="settings.adminIdsPlaceholder" placeholder="每行一个用户 ID"></textarea>
-            <p class="muted field-hint" data-i18n="settings.adminIdsHint">每行一个用户 ID（如 QQ 号）；这些用户与 AstrBot 管理员一样可使用管理指令</p>
-          </div>
-        </div>
 
-        <h3 class="settings-group-title" data-i18n="settings.groupWeb">网页登录与个人配置</h3>
-        <div class="grid-3">
-          <div class="field">
-            <label for="setWebHost" data-i18n="settings.webHost">内置用户网页服务监听地址</label>
-            <input id="setWebHost" type="text" placeholder="0.0.0.0" />
+          <h3 class="settings-group-title" data-i18n="settings.groupBasic">基础</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="setCgTrigger" data-i18n="settings.cgTrigger">全局队列指令触发词</label>
+              <input id="setCgTrigger" type="text" placeholder="cg" />
+              <p class="muted field-hint" data-i18n="settings.cgTriggerHint">修改后需重载插件生效</p>
+            </div>
+            <div class="field">
+              <label for="setAdminIds" data-i18n="settings.adminIds">管理员用户 ID</label>
+              <textarea id="setAdminIds" rows="3" data-i18n-placeholder="settings.adminIdsPlaceholder" placeholder="每行一个用户 ID"></textarea>
+              <p class="muted field-hint" data-i18n="settings.adminIdsHint">每行一个用户 ID（如 QQ 号）；这些用户与 AstrBot 管理员一样可使用管理指令</p>
+            </div>
           </div>
-          <div class="field">
-            <label for="setWebPort" data-i18n="settings.webPort">内置用户网页服务监听端口</label>
-            <input id="setWebPort" type="number" min="0" max="65535" step="1" />
-            <p class="muted field-hint" data-i18n="settings.webPortHint">设为 0 关闭内置网页服务</p>
+
+          <h3 class="settings-group-title" data-i18n="settings.groupWeb">网页登录与个人配置</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label for="setWebHost" data-i18n="settings.webHost">内置用户网页服务监听地址</label>
+              <input id="setWebHost" type="text" placeholder="0.0.0.0" />
+            </div>
+            <div class="field">
+              <label for="setWebPort" data-i18n="settings.webPort">内置用户网页服务监听端口</label>
+              <input id="setWebPort" type="number" min="0" max="65535" step="1" />
+              <p class="muted field-hint" data-i18n="settings.webPortHint">设为 0 关闭内置网页服务</p>
+            </div>
+            <div class="field">
+              <label for="setLoginTtl" data-i18n="settings.loginTtl">一次性网页登录有效期(秒)</label>
+              <input id="setLoginTtl" type="number" min="60" max="1800" step="1" />
+            </div>
+            <div class="field">
+              <label for="setConfigTtl" data-i18n="settings.configTtl">个人每日任务配置链接有效期(秒)</label>
+              <input id="setConfigTtl" type="number" min="120" max="3600" step="1" />
+            </div>
+            <div class="field">
+              <label class="toggle-box">
+                <input id="setLoginQr" type="checkbox" />
+                <span data-i18n="settings.loginQr">登录链接附带二维码图片</span>
+              </label>
+            </div>
+            <div class="field">
+              <label class="toggle-box">
+                <input id="setGroupConfirm" type="checkbox" />
+                <span data-i18n="settings.groupConfirm">群聊登录开启 4 位确认码二次校验</span>
+              </label>
+            </div>
           </div>
-          <div class="field">
-            <label for="setLoginTtl" data-i18n="settings.loginTtl">一次性网页登录有效期(秒)</label>
-            <input id="setLoginTtl" type="number" min="60" max="1800" step="1" />
+
+          <h3 class="settings-group-title" data-i18n="settings.groupHelp">帮助图</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="setHelpTheme" data-i18n="settings.helpTheme">帮助图配色主题</label>
+              <select id="setHelpTheme">
+                <option value="红黑" data-i18n="settings.themeRed">红黑</option>
+                <option value="蓝紫" data-i18n="settings.themeBlue">蓝紫</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="setHelpFontPath" data-i18n="settings.helpFontPath">帮助图字体文件路径</label>
+              <input id="setHelpFontPath" type="text" data-i18n-placeholder="settings.helpFontPathPlaceholder" placeholder="留空使用内置思源黑体" />
+            </div>
           </div>
-          <div class="field">
-            <label for="setConfigTtl" data-i18n="settings.configTtl">个人每日任务配置链接有效期(秒)</label>
-            <input id="setConfigTtl" type="number" min="120" max="3600" step="1" />
+
+          <h3 class="settings-group-title" data-i18n="settings.groupAdvanced">高级</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="setPollInterval" data-i18n="settings.pollInterval">CloudGameManager 任务轮询间隔(秒)</label>
+              <input id="setPollInterval" type="number" min="1" max="120" step="0.5" />
+            </div>
+            <div class="field">
+              <label for="setRequestTimeout" data-i18n="settings.requestTimeout">CloudGameManager 请求超时(秒)</label>
+              <input id="setRequestTimeout" type="number" min="5" max="180" step="0.5" />
+            </div>
           </div>
+
+          <h3 class="settings-group-title" data-i18n="settings.groupLegacy">已废弃</h3>
           <div class="field">
             <label class="toggle-box">
-              <input id="setLoginQr" type="checkbox" />
-              <span data-i18n="settings.loginQr">登录链接附带二维码图片</span>
+              <input id="setLegacyEnabled" type="checkbox" />
+              <span data-i18n="settings.legacyEnabled">启用旧版直连 SRA / OK-WW 适配器（已废弃）</span>
             </label>
+            <p class="muted field-hint" data-i18n="settings.legacyHint">旧版直连 SRA / OK-WW 已废弃，仅用于未迁移用户过渡，建议改用 CloudGameManager</p>
           </div>
-          <div class="field">
-            <label class="toggle-box">
-              <input id="setGroupConfirm" type="checkbox" />
-              <span data-i18n="settings.groupConfirm">群聊登录开启 4 位确认码二次校验</span>
-            </label>
-          </div>
-        </div>
 
-        <h3 class="settings-group-title" data-i18n="settings.groupHelp">帮助图</h3>
-        <div class="grid-2">
-          <div class="field">
-            <label for="setHelpTheme" data-i18n="settings.helpTheme">帮助图配色主题</label>
-            <select id="setHelpTheme">
-              <option value="红黑" data-i18n="settings.themeRed">红黑</option>
-              <option value="蓝紫" data-i18n="settings.themeBlue">蓝紫</option>
-            </select>
+          <div class="actions-row">
+            <button id="saveSettingsBtn" class="btn primary" type="button" data-i18n="settings.save">保存插件设置</button>
+            <span id="settingsMsg" class="muted inline-msg"></span>
           </div>
-          <div class="field">
-            <label for="setHelpFontPath" data-i18n="settings.helpFontPath">帮助图字体文件路径</label>
-            <input id="setHelpFontPath" type="text" data-i18n-placeholder="settings.helpFontPathPlaceholder" placeholder="留空使用内置思源黑体" />
-          </div>
-        </div>
-
-        <h3 class="settings-group-title" data-i18n="settings.groupAdvanced">高级</h3>
-        <div class="grid-2">
-          <div class="field">
-            <label for="setPollInterval" data-i18n="settings.pollInterval">CloudGameManager 任务轮询间隔(秒)</label>
-            <input id="setPollInterval" type="number" min="1" max="120" step="0.5" />
-          </div>
-          <div class="field">
-            <label for="setRequestTimeout" data-i18n="settings.requestTimeout">CloudGameManager 请求超时(秒)</label>
-            <input id="setRequestTimeout" type="number" min="5" max="180" step="0.5" />
-          </div>
-        </div>
-
-        <h3 class="settings-group-title" data-i18n="settings.groupLegacy">已废弃</h3>
-        <div class="field">
-          <label class="toggle-box">
-            <input id="setLegacyEnabled" type="checkbox" />
-            <span data-i18n="settings.legacyEnabled">启用旧版直连 SRA / OK-WW 适配器（已废弃）</span>
-          </label>
-          <p class="muted field-hint" data-i18n="settings.legacyHint">旧版直连 SRA / OK-WW 已废弃，仅用于未迁移用户过渡，建议改用 CloudGameManager</p>
-        </div>
-
-        <div class="actions-row">
-          <button id="saveSettingsBtn" class="btn primary" type="button" data-i18n="settings.save">保存插件设置</button>
-          <span id="settingsMsg" class="muted inline-msg"></span>
-        </div>
-      </section>
+        </section>
       </section>
 
-                              <section class="page-section hidden" id="pageLegacy" data-page="legacy">
+      <section class="page-section hidden" id="pageLegacy" data-page="legacy">
   <div class="page">
     <header class="page-head">
       <div>

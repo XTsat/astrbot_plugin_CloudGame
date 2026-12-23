@@ -4,6 +4,10 @@
   "btn": {
     "refresh": "刷新状态"
   },
+  "common": {
+    "cancel": "取消",
+    "confirm": "确定"
+  },
   "conn": {
     "title": "CloudGameManager 连接配置",
     "serverUrl": "CloudGameManager 地址",
@@ -78,6 +82,7 @@
     "transportSaved": "已保存 {game} 的传输模式 ({mode})",
     "transportSaveFailed": "保存传输模式失败",
     "transportHint": "安装或切换为原生协议模式后，云游戏推流将优先走 cgm-webrtc 侧车；若游戏正在运行且无活动任务，保存后将自动重启生效。",
+    "transportTitle": "传输模式",
     "sidecarRunning": "原生侧车: 运行中",
     "sidecarReady": "原生侧车: 可用",
     "sidecarUnavailable": "原生侧车: 未就绪",
@@ -219,7 +224,14 @@
     "accounts": "账号与自动每日",
     "queue": "全局队列",
     "settings": "设置",
-    "legacy": "旧版控制台"
+    "legacy": "旧版控制台",
+    "console": "游戏控制台",
+    "system": "系统与设置"
+  },
+  "console": {
+    "switcherTitle": "选择游戏",
+    "switcherHint": "点击图片切换游戏",
+    "tableHint": "点击行切换上方游戏"
   },
   "overview": {
     "title": "运行概览",
@@ -301,6 +313,14 @@
     "settings": {
       "title": "设置",
       "desc": "修改插件配置，部分配置保存后需重载插件生效"
+    },
+    "console": {
+      "title": "游戏控制台",
+      "desc": "点击顶部游戏图片切换，集中管理所选游戏的运行状态、安装与每日调度"
+    },
+    "system": {
+      "title": "系统与设置",
+      "desc": "配置 CloudGameManager 连接与自更新，并修改插件设置"
     }
   }
 }

@@ -4,6 +4,10 @@
   "btn": {
     "refresh": "Refresh"
   },
+  "common": {
+    "cancel": "Cancel",
+    "confirm": "Confirm"
+  },
   "conn": {
     "title": "CloudGameManager Connection",
     "serverUrl": "CloudGameManager URL",
@@ -78,6 +82,7 @@
     "transportSaved": "Saved transport mode for {game} ({mode})",
     "transportSaveFailed": "Failed to save transport mode",
     "transportHint": "In native mode, cloud streaming uses the cgm-webrtc sidecar; if the game is running and idle, saving automatically restarts the worker.",
+    "transportTitle": "Transport Mode",
     "sidecarRunning": "Native Sidecar: Running",
     "sidecarReady": "Native Sidecar: Ready",
     "sidecarUnavailable": "Native Sidecar: Unavailable",
@@ -219,7 +224,14 @@
     "accounts": "Accounts & Auto-Daily",
     "queue": "Global Queue",
     "settings": "Settings",
-    "legacy": "Legacy Console"
+    "legacy": "Legacy Console",
+    "console": "Game Console",
+    "system": "System & Settings"
+  },
+  "console": {
+    "switcherTitle": "Choose a Game",
+    "switcherHint": "Click an image to switch games",
+    "tableHint": "Click a row to switch the game above"
   },
   "overview": {
     "title": "Overview",
@@ -301,6 +313,14 @@
     "settings": {
       "title": "Settings",
       "desc": "Edit plugin settings; some take effect after reloading the plugin"
+    },
+    "console": {
+      "title": "Game Console",
+      "desc": "Click a game image at the top to manage its runtime status, install, and daily schedule in one place"
+    },
+    "system": {
+      "title": "System & Settings",
+      "desc": "Configure the CloudGameManager connection and self-update, and edit plugin settings"
     }
   }
 }

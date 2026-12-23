@@ -30,6 +30,14 @@ import { LOCALES } from './locales/locales.js';
   }
   const $ = (id) => document.getElementById(id);
 
+  const GAME_THEMES = {
+    okww: { glyph: '鸣' },
+    m7a: { glyph: '穹' },
+    okef: { glyph: '终' },
+    oknte: { glyph: '环' },
+    bgi: { glyph: '原' },
+  };
+
   let overview = null;
   let accountsData = null;
   let activeJobTimer = null;
@@ -48,7 +56,7 @@ import { LOCALES } from './locales/locales.js';
   let accOnlyAutoDaily = false;
   let accSearchText = '';
   let accActionBusy = false;
-  let activePage = 'overview';
+  let activePage = 'console';
   let settingsLoaded = false;
   let settingsSaving = false;
   let queueData = null;
@@ -135,11 +143,11 @@ import { LOCALES } from './locales/locales.js';
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
       cancelBtn.className = 'btn secondary';
-      cancelBtn.textContent = t('common.cancel') === 'common.cancel' ? '取消' : t('common.cancel');
+      cancelBtn.textContent = t('common.cancel');
       const okBtn = document.createElement('button');
       okBtn.type = 'button';
       okBtn.className = 'btn primary';
-      okBtn.textContent = t('common.confirm') === 'common.confirm' ? '确定' : t('common.confirm');
+      okBtn.textContent = t('common.confirm');
       actions.appendChild(cancelBtn);
       actions.appendChild(okBtn);
       box.appendChild(text);
@@ -473,24 +481,28 @@ import { LOCALES } from './locales/locales.js';
   function renderStoreDropdown() {
     renderNativeSidecarBadge();
     const sel = $('storeGameSelect');
-    const prev = sel.value;
+    const prev = activeSchedGameId || sel.value;
     sel.replaceChildren();
-    const catalog = (overview && overview.catalog) || [];
+    const entries = getSwitcherEntries();
 
-    if (!catalog.length) {
+    if (!entries.length) {
       const opt = document.createElement('option');
       opt.value = '';
       opt.textContent = overview && overview.connected ? t('store.empty') : t('store.needConnect');
       sel.appendChild(opt);
-      $('storeStatusBadge').className = 'pill muted-pill';
-      $('storeStatusBadge').textContent = '-';
+      activeSchedGameId = '';
       $('storeGameMeta').classList.add('hidden');
+      if ($('storeEmptyHint')) {
+        $('storeEmptyHint').textContent = overview && overview.connected ? t('store.empty') : t('store.needConnect');
+        $('storeEmptyHint').classList.remove('hidden');
+      }
       updateStoreButtons(null);
       updateTransportControls(null);
+      renderGameSwitcher();
       return;
     }
 
-    catalog.forEach((item) => {
+    entries.forEach((item) => {
       const spec = item.spec || {};
       const st = statusLabelForGame(item);
       const modeSuffix = item.installed && getGameTransportMode(item) === 'native'
@@ -502,10 +514,77 @@ import { LOCALES } from './locales/locales.js';
       sel.appendChild(opt);
     });
 
-    if (prev && catalog.some((c) => c.spec && c.spec.id === prev)) {
+    if (prev && entries.some((c) => c.spec && c.spec.id === prev)) {
       sel.value = prev;
+    } else if (entries[0].spec && entries[0].spec.id) {
+      sel.value = entries[0].spec.id;
     }
-    onStoreGameSelected();
+    onStoreGameSelected(true);
+  }
+
+  function getSwitcherEntries() {
+    const catalog = ((overview && overview.catalog) || []).filter((item) => item && item.spec && item.spec.id);
+    const entries = catalog.slice();
+    const seen = new Set(entries.map((item) => String(item.spec.id)));
+    ((overview && overview.schedules) || []).forEach((s) => {
+      if (!s || !s.game_id || seen.has(s.game_id)) return;
+      seen.add(s.game_id);
+      entries.push({
+        spec: {
+          id: s.game_id,
+          name: String(s.game_id).toUpperCase(),
+          game_name: s.display_name || s.game_id,
+          description: '',
+          tags: [],
+        },
+      });
+    });
+    return entries;
+  }
+
+  function gameGlyph(spec) {
+    const gid = String((spec && spec.id) || '');
+    if (GAME_THEMES[gid]) return GAME_THEMES[gid].glyph;
+    const label = String((spec && (spec.game_name || spec.name)) || gid || '?');
+    return label.slice(0, 1);
+  }
+
+  function renderGameSwitcher() {
+    const host = $('gameSwitcher');
+    if (!host) return;
+    host.replaceChildren();
+    const entries = getSwitcherEntries();
+    if (!entries.length) {
+      host.appendChild(createEl('p', 'muted', overview && overview.connected ? t('store.empty') : t('store.needConnect')));
+      return;
+    }
+    entries.forEach((item) => {
+      const spec = item.spec || {};
+      const gid = String(spec.id || '');
+      const st = statusLabelForGame(item);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'game-card art-' + gid + (gid === activeSchedGameId ? ' is-active' : '');
+      btn.onclick = () => selectGame(gid);
+      const art = createEl('span', 'game-card-art');
+      art.appendChild(createEl('span', 'game-card-glyph', gameGlyph(spec)));
+      const body = createEl('span', 'game-card-body');
+      body.appendChild(createEl('strong', 'game-card-name', spec.game_name || spec.name || gid));
+      body.appendChild(createEl('span', 'game-card-id', gid));
+      body.appendChild(createEl('span', 'game-card-state', st.text));
+      btn.append(art, body);
+      host.appendChild(btn);
+    });
+  }
+
+  async function selectGame(gid) {
+    if (!gid || gid === activeSchedGameId) return;
+    if (schedDirty && activeSchedGameId) {
+      if (!(await confirmDialog(t('sched.confirmDiscard')))) return;
+    }
+    const sel = $('storeGameSelect');
+    if (sel) sel.value = gid;
+    onStoreGameSelected(true);
   }
 
   function updateStoreButtons(cat) {
@@ -522,26 +601,36 @@ import { LOCALES } from './locales/locales.js';
     $('uninstallGameBtn').disabled = !installed || busy;
   }
 
-  function onStoreGameSelected() {
+  function onStoreGameSelected(forceReload) {
     const gid = $('storeGameSelect').value;
     const cat = getCatalogItem(gid);
+    const entry = getSwitcherEntries().find((item) => item.spec && item.spec.id === gid) || null;
+    if (gid && entry) activeSchedGameId = gid;
     updateStoreButtons(cat);
+    renderGameSwitcher();
+    renderOverviewTable();
 
-    if (!cat || !cat.spec) {
+    if (!entry || !entry.spec) {
       $('storeGameMeta').classList.add('hidden');
-      $('storeStatusBadge').className = 'pill muted-pill';
-      $('storeStatusBadge').textContent = '-';
+      if ($('storeEmptyHint')) {
+        $('storeEmptyHint').textContent = overview && overview.connected ? t('store.empty') : t('store.needConnect');
+        $('storeEmptyHint').classList.remove('hidden');
+      }
       setStoreTransportMsg('', '');
       updateTransportControls(null);
       return;
     }
-    const spec = cat.spec;
+    const spec = entry.spec;
     const st = statusLabelForGame(cat);
-    $('storeStatusBadge').className = 'pill ' + st.cls;
-    $('storeStatusBadge').textContent = st.text;
 
     $('storeGameMeta').classList.remove('hidden');
+    if ($('storeEmptyHint')) $('storeEmptyHint').classList.add('hidden');
     $('storeGameName').textContent = `${spec.name} · ${spec.game_name}`;
+    const cover = $('storeGameCover');
+    if (cover) {
+      cover.className = 'hero-cover art-' + gid;
+      cover.replaceChildren(createEl('span', 'hero-cover-glyph', gameGlyph(spec)));
+    }
     $('storeGameStatePill').className = 'pill ' + st.cls;
     $('storeGameStatePill').textContent = st.text;
     $('storeGameDesc').textContent = spec.description || '';
@@ -549,7 +638,7 @@ import { LOCALES } from './locales/locales.js';
 
     const transportSel = $('storeTransportSelect');
     if (transportSel) {
-      transportSel.value = cat.installed ? getGameTransportMode(cat) : 'browser';
+      transportSel.value = cat && cat.installed ? getGameTransportMode(cat) : 'browser';
     }
     setStoreTransportMsg('', '');
     updateTransportControls(cat);
@@ -563,7 +652,9 @@ import { LOCALES } from './locales/locales.js';
       tagsEl.appendChild(span);
     });
 
-    if (cat.active_job && ['pending', 'running'].includes(cat.active_job.status)) {
+    loadScheduleForGame(gid, forceReload !== false);
+
+    if (cat && cat.active_job && ['pending', 'running'].includes(cat.active_job.status)) {
       startJobPolling(cat.active_job.job_id);
     }
   }
@@ -594,33 +685,10 @@ import { LOCALES } from './locales/locales.js';
     });
   }
 
-  function renderScheduleDropdown() {
-    const sel = $('schedGameSelect');
-    const prev = activeSchedGameId || sel.value;
-    sel.replaceChildren();
-    const schedules = (overview && overview.schedules) || [];
-    schedules.forEach((s) => {
-      const cat = getCatalogItem(s.game_id);
-      const instTag = cat ? (cat.installed ? '✓' : '○') : '';
-      const opt = document.createElement('option');
-      opt.value = s.game_id;
-      opt.textContent = `${instTag ? instTag + ' ' : ''}${s.display_name} (${s.game_id})`;
-      sel.appendChild(opt);
-    });
-    if (prev && schedules.some((s) => s.game_id === prev)) {
-      sel.value = prev;
-    }
-    onSchedGameSelected(true);
-  }
-
-  async function onSchedGameSelected(forceReload) {
-    const sel = $('schedGameSelect');
-    const nextGid = sel.value;
+  function loadScheduleForGame(nextGid, forceReload) {
+    if (!nextGid) return;
     if (!forceReload && schedDirty && activeSchedGameId && nextGid !== activeSchedGameId) {
-      if (!(await confirmDialog(t('sched.confirmDiscard')))) {
-        sel.value = activeSchedGameId;
-        return;
-      }
+      return;
     }
     activeSchedGameId = nextGid;
     const sched = getScheduleItem(nextGid);
@@ -632,7 +700,6 @@ import { LOCALES } from './locales/locales.js';
     $('schedDefaultTasksInput').value = Array.isArray(sched.default_tasks) ? sched.default_tasks.join(', ') : '';
     setSchedDirty(false);
     setSchedMsg('', '');
-    renderOverviewTable();
   }
 
   function renderOverviewTable() {
@@ -647,9 +714,8 @@ import { LOCALES } from './locales/locales.js';
       const tr = document.createElement('tr');
       tr.className = 'clickable-row' + (s.game_id === activeSchedGameId ? ' active-row' : '');
       tr.onclick = () => {
-        if ($('schedGameSelect').value !== s.game_id) {
-          $('schedGameSelect').value = s.game_id;
-          onSchedGameSelected(false);
+        if (activeSchedGameId !== s.game_id) {
+          selectGame(s.game_id);
         }
       };
 
@@ -1042,7 +1108,6 @@ import { LOCALES } from './locales/locales.js';
       overview = await api('/overview');
       renderConnection();
       renderStoreDropdown();
-      renderScheduleDropdown();
       renderOverviewTable();
       renderAccountGameFilterOptions();
       renderOverviewPage();
@@ -1056,10 +1121,10 @@ import { LOCALES } from './locales/locales.js';
     if (activePage === 'queue') await loadQueue();
   }
 
-  const PAGE_NAMES = ['overview', 'connection', 'store', 'schedule', 'accounts', 'queue', 'settings', 'legacy'];
+  const PAGE_NAMES = ['console', 'accounts', 'queue', 'system', 'legacy'];
 
   function setActivePage(page) {
-    const next = PAGE_NAMES.includes(page) ? page : 'overview';
+    const next = PAGE_NAMES.includes(page) ? page : 'console';
     activePage = next;
     document.querySelectorAll('.page-section').forEach((section) => {
       section.classList.toggle('hidden', section.getAttribute('data-page') !== next);
@@ -1069,7 +1134,7 @@ import { LOCALES } from './locales/locales.js';
       btn.classList.toggle('is-active', on);
       if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    if (next === 'settings' && !settingsLoaded) loadSettings();
+    if (next === 'system' && !settingsLoaded) loadSettings();
     if (next === 'queue') loadQueue();
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
@@ -1439,50 +1504,6 @@ import { LOCALES } from './locales/locales.js';
     if (parts.loginWaiting.length) summaryBits.push(t('overview.loginWaiting', { count: parts.loginWaiting.length }));
     const summaryEl = $('ovQueueSummary');
     if (summaryEl) summaryEl.textContent = summaryBits.join(' · ');
-
-    const tbody = $('ovGamesTableBody');
-    if (!tbody) return;
-    tbody.replaceChildren();
-    if (!catalog.length) {
-      const tr = document.createElement('tr');
-      const td = document.createElement('td');
-      td.colSpan = 5;
-      td.className = 'empty-cell';
-      td.textContent = t('overview.noGames');
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-      return;
-    }
-    catalog.forEach((item) => {
-      const spec = (item && item.spec) || {};
-      const gid = String(spec.id || '');
-      const sched = ((data.schedules || []).find((s) => s && s.game_id === gid)) || {};
-      const tr = document.createElement('tr');
-      const tdName = document.createElement('td');
-      tdName.textContent = `${spec.game_name || spec.name || gid} (${gid})`;
-      const tdState = document.createElement('td');
-      const pill = document.createElement('span');
-      const st = statusLabelForGame(item);
-      pill.className = 'pill ' + st.cls;
-      pill.textContent = st.text;
-      tdState.appendChild(pill);
-      const tdRun = document.createElement('td');
-      tdRun.textContent = item.process && item.process.running ? '✓' : '-';
-      const tdTrans = document.createElement('td');
-      tdTrans.textContent = item.installed
-        ? (getGameTransportMode(item) === 'native' ? t('store.transportNativeShort') : t('store.transportBrowserShort'))
-        : '-';
-      const tdTime = document.createElement('td');
-      tdTime.textContent = sched.auto_daily_enabled
-        ? sched.auto_daily_time
-        : (sched.auto_daily_time ? `${sched.auto_daily_time} (${t('sched.disabledShort')})` : '-');
-      tr.appendChild(tdName);
-      tr.appendChild(tdState);
-      tr.appendChild(tdRun);
-      tr.appendChild(tdTrans);
-      tr.appendChild(tdTime);
-      tbody.appendChild(tr);
-    });
   }
 
   function renderQueueCurrent(elId, item, emptyKey) {
@@ -1574,8 +1595,7 @@ import { LOCALES } from './locales/locales.js';
       };
     }
     if ($('saveSettingsBtn')) $('saveSettingsBtn').onclick = saveSettings;
-    $('storeGameSelect').onchange = onStoreGameSelected;
-    $('schedGameSelect').onchange = () => onSchedGameSelected(false);
+    if ($('storeGameSelect')) $('storeGameSelect').onchange = () => onStoreGameSelected(true);
 
     ['schedEnabledCheck', 'schedTimeInput', 'schedTimeoutInput', 'schedTriggerInput', 'schedDefaultTasksInput'].forEach(
       (id) => {
@@ -1741,7 +1761,7 @@ import { LOCALES } from './locales/locales.js';
 
     async function saveSchedule() {
       if (schedSaving) return;
-      const gid = $('schedGameSelect').value;
+      const gid = activeSchedGameId || $('storeGameSelect').value;
       if (!gid) return;
 
       const rawTime = $('schedTimeInput').value.trim();
@@ -1851,7 +1871,7 @@ import { LOCALES } from './locales/locales.js';
     }
     applyI18n();
     bindEvents();
-    setActivePage('overview');
+    setActivePage('console');
     refreshOverview();
   }).catch((err) => {
     document.body.innerHTML = '<p style="padding:24px;font-size:16px;">视图初始化失败：' + String((err && err.message) || err) + '</p>';

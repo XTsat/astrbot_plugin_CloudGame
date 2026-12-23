@@ -6,6 +6,10 @@ export const LOCALES = {
     "btn": {
       "refresh": "刷新状态"
     },
+    "common": {
+      "cancel": "取消",
+      "confirm": "确定"
+    },
     "conn": {
       "title": "CloudGameManager 连接配置",
       "serverUrl": "CloudGameManager 地址",
@@ -80,6 +84,7 @@ export const LOCALES = {
       "transportSaved": "已保存 {game} 的传输模式 ({mode})",
       "transportSaveFailed": "保存传输模式失败",
       "transportHint": "安装或切换为原生协议模式后，云游戏推流将优先走 cgm-webrtc 侧车；若游戏正在运行且无活动任务，保存后将自动重启生效。",
+      "transportTitle": "传输模式",
       "sidecarRunning": "原生侧车: 运行中",
       "sidecarReady": "原生侧车: 可用",
       "sidecarUnavailable": "原生侧车: 未就绪",
@@ -221,7 +226,14 @@ export const LOCALES = {
       "accounts": "账号与自动每日",
       "queue": "全局队列",
       "settings": "设置",
-      "legacy": "旧版控制台"
+      "legacy": "旧版控制台",
+      "console": "游戏控制台",
+      "system": "系统与设置"
+    },
+    "console": {
+      "switcherTitle": "选择游戏",
+      "switcherHint": "点击图片切换游戏",
+      "tableHint": "点击行切换上方游戏"
     },
     "overview": {
       "title": "运行概览",
@@ -303,6 +315,14 @@ export const LOCALES = {
       "settings": {
         "title": "设置",
         "desc": "修改插件配置，部分配置保存后需重载插件生效"
+      },
+      "console": {
+        "title": "游戏控制台",
+        "desc": "点击顶部游戏图片切换，集中管理所选游戏的运行状态、安装与每日调度"
+      },
+      "system": {
+        "title": "系统与设置",
+        "desc": "配置 CloudGameManager 连接与自更新，并修改插件设置"
       }
     }
   },
@@ -311,6 +331,10 @@ export const LOCALES = {
     "subtitle": "Install cloud games from CloudGameManager and configure per-game daily run times & timeouts",
     "btn": {
       "refresh": "Refresh"
+    },
+    "common": {
+      "cancel": "Cancel",
+      "confirm": "Confirm"
     },
     "conn": {
       "title": "CloudGameManager Connection",
@@ -386,6 +410,7 @@ export const LOCALES = {
       "transportSaved": "Saved transport mode for {game} ({mode})",
       "transportSaveFailed": "Failed to save transport mode",
       "transportHint": "In native mode, cloud streaming uses the cgm-webrtc sidecar; if the game is running and idle, saving automatically restarts the worker.",
+      "transportTitle": "Transport Mode",
       "sidecarRunning": "Native Sidecar: Running",
       "sidecarReady": "Native Sidecar: Ready",
       "sidecarUnavailable": "Native Sidecar: Unavailable",
@@ -527,7 +552,14 @@ export const LOCALES = {
       "accounts": "Accounts & Auto-Daily",
       "queue": "Global Queue",
       "settings": "Settings",
-      "legacy": "Legacy Console"
+      "legacy": "Legacy Console",
+      "console": "Game Console",
+      "system": "System & Settings"
+    },
+    "console": {
+      "switcherTitle": "Choose a Game",
+      "switcherHint": "Click an image to switch games",
+      "tableHint": "Click a row to switch the game above"
     },
     "overview": {
       "title": "Overview",
@@ -609,6 +641,14 @@ export const LOCALES = {
       "settings": {
         "title": "Settings",
         "desc": "Edit plugin settings; some take effect after reloading the plugin"
+      },
+      "console": {
+        "title": "Game Console",
+        "desc": "Click a game image at the top to manage its runtime status, install, and daily schedule in one place"
+      },
+      "system": {
+        "title": "System & Settings",
+        "desc": "Configure the CloudGameManager connection and self-update, and edit plugin settings"
       }
     }
   },
@@ -617,6 +657,10 @@ export const LOCALES = {
     "subtitle": "CloudGameManager からのゲーム導入および日次実行時刻・タイムアウト設定",
     "btn": {
       "refresh": "更新"
+    },
+    "common": {
+      "cancel": "キャンセル",
+      "confirm": "確定"
     },
     "conn": {
       "title": "CloudGameManager 接続設定",
@@ -692,6 +736,7 @@ export const LOCALES = {
       "transportSaved": "{game} の転送モードを保存しました ({mode})",
       "transportSaveFailed": "転送モードの保存に失敗しました",
       "transportHint": "ネイティブモードでは cgm-webrtc サイドカーを利用します。ゲームが稼働中でアイドル状態の場合、保存後に自動再起動して反映されます。",
+      "transportTitle": "転送モード",
       "sidecarRunning": "ネイティブ側車: 稼働中",
       "sidecarReady": "ネイティブ側車: 利用可能",
       "sidecarUnavailable": "ネイティブ側車: 未検出",
@@ -833,7 +878,14 @@ export const LOCALES = {
       "accounts": "アカウントと自動日次",
       "queue": "グローバルキュー",
       "settings": "設定",
-      "legacy": "旧版コンソール"
+      "legacy": "旧版コンソール",
+      "console": "ゲームコンソール",
+      "system": "システムと設定"
+    },
+    "console": {
+      "switcherTitle": "ゲームを選択",
+      "switcherHint": "画像をクリックして切り替え",
+      "tableHint": "行をクリックして上のゲームを切替"
     },
     "overview": {
       "title": "実行概要",
@@ -915,6 +967,14 @@ export const LOCALES = {
       "settings": {
         "title": "設定",
         "desc": "プラグイン設定を変更（一部は再読み込み後に反映）"
+      },
+      "console": {
+        "title": "ゲームコンソール",
+        "desc": "上部のゲーム画像をクリックして切り替え、選択したゲームの実行状態・導入・日次スケジュールをまとめて管理"
+      },
+      "system": {
+        "title": "システムと設定",
+        "desc": "CloudGameManager の接続と自己更新を設定し、プラグイン設定を変更"
       }
     }
   }
