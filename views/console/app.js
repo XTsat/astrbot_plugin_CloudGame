@@ -38,6 +38,29 @@ import { LOCALES } from './locales/locales.js';
     bgi: { glyph: '原' },
   };
 
+  const GAME_NAMES = {
+    okww: { zh: '鸣潮', en: 'Wuthering Waves' },
+    m7a: { zh: '崩坏：星穹铁道', en: 'Honkai: Star Rail' },
+    okef: { zh: '明日方舟：终末地', en: 'Arknights: Endfield' },
+    oknte: { zh: '异环', en: 'Neverness to Everness' },
+    bgi: { zh: '原神', en: 'Genshin Impact' },
+  };
+
+  const GAME_LOGOS_PRESENT = { okww: 1, m7a: 1, okef: 1, oknte: 1, bgi: 1 };
+
+  function setAttr(el, name, value) {
+    if (el && typeof el.setAttribute === 'function') el.setAttribute(name, value);
+  }
+
+  function gameNames(spec) {
+    const gid = String((spec && spec.id) || '').toLowerCase();
+    if (GAME_NAMES[gid]) return GAME_NAMES[gid];
+    const raw = String((spec && spec.game_name) || '').trim();
+    const matched = raw.match(/^(.*?)[（(]\s*([^（）()]+?)\s*[）)]$/);
+    if (matched) return { zh: matched[1].trim(), en: matched[2].trim() };
+    return { zh: raw || String((spec && spec.name) || gid), en: String((spec && spec.name) || gid) };
+  }
+
   let overview = null;
   let accountsData = null;
   let activeJobTimer = null;
@@ -562,18 +585,59 @@ import { LOCALES } from './locales/locales.js';
       const spec = item.spec || {};
       const gid = String(spec.id || '');
       const st = statusLabelForGame(item);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'game-card art-' + gid + (gid === activeSchedGameId ? ' is-active' : '');
-      btn.onclick = () => selectGame(gid);
-      const art = createEl('span', 'game-card-art');
-      art.appendChild(createEl('span', 'game-card-glyph', gameGlyph(spec)));
-      const body = createEl('span', 'game-card-body');
-      body.appendChild(createEl('strong', 'game-card-name', spec.game_name || spec.name || gid));
-      body.appendChild(createEl('span', 'game-card-id', gid));
-      body.appendChild(createEl('span', 'game-card-state', st.text));
-      btn.append(art, body);
-      host.appendChild(btn);
+      const names = gameNames(spec);
+      const schedule = getScheduleItem(gid);
+      const trigger = String((schedule && schedule.trigger) || gid);
+      const installed = Boolean(item && item.installed);
+      const running = Boolean(installed && item.process && item.process.running);
+      const busy = Boolean(item && item.active_job && ['pending', 'running'].includes(item.active_job.status));
+      const canToggle = Boolean(overview && overview.connected && installed && !busy);
+      const hasLogo = Boolean(GAME_LOGOS_PRESENT[gid]);
+
+      const card = document.createElement('div');
+      card.className = 'game-card art-' + gid + (gid === activeSchedGameId ? ' is-active' : '');
+      card.tabIndex = 0;
+      setAttr(card, 'role', 'tab');
+      setAttr(card, 'aria-selected', gid === activeSchedGameId ? 'true' : 'false');
+      card.onclick = () => selectGame(gid);
+      card.onkeydown = (ev) => {
+        if (ev && (ev.key === 'Enter' || ev.key === ' ') && typeof ev.preventDefault === 'function') {
+          ev.preventDefault();
+          selectGame(gid);
+        }
+      };
+
+      const top = createEl('div', 'game-card-top');
+      const art = createEl('span', 'game-card-art art-' + gid + (hasLogo ? ' has-logo' : ''));
+      if (!hasLogo) art.appendChild(createEl('span', 'game-card-glyph', gameGlyph(spec)));
+      const power = document.createElement('button');
+      power.type = 'button';
+      power.className = 'game-switch' + (running ? ' is-on' : '') + (canToggle ? '' : ' is-disabled');
+      power.disabled = !canToggle;
+      power.title = running ? t('store.stop') : t('store.start');
+      setAttr(power, 'role', 'switch');
+      setAttr(power, 'aria-checked', running ? 'true' : 'false');
+      setAttr(power, 'aria-label', `${running ? t('store.stop') : t('store.start')} ${names.zh}`);
+      power.onclick = (ev) => toggleGamePower(gid, running, ev);
+      const track = createEl('span', 'game-switch-track');
+      track.appendChild(createEl('span', 'game-switch-thumb'));
+      power.appendChild(track);
+      top.append(art, power);
+
+      const text = createEl('div', 'game-card-text');
+      text.appendChild(createEl('strong', 'game-card-name', names.zh));
+      text.appendChild(createEl('span', 'game-card-en', names.en));
+      const badges = createEl('div', 'game-card-badges');
+      badges.appendChild(createEl('span', 'pill muted-pill', trigger));
+      badges.appendChild(createEl('span', 'pill ' + st.cls, st.text));
+      if (installed && overview && overview.connected) {
+        const mode = getGameTransportMode(item);
+        badges.appendChild(createEl('span', 'pill ' + (mode === 'native' ? 'info' : 'muted-pill'),
+          mode === 'native' ? t('store.transportNativeShort') : t('store.transportBrowserShort')));
+      }
+      text.appendChild(badges);
+      card.append(top, text);
+      host.appendChild(card);
     });
   }
 
@@ -585,6 +649,20 @@ import { LOCALES } from './locales/locales.js';
     const sel = $('storeGameSelect');
     if (sel) sel.value = gid;
     onStoreGameSelected(true);
+  }
+
+  async function toggleGamePower(gid, running, ev) {
+    if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+    if (!gid) return;
+    if (gid !== activeSchedGameId) {
+      if (schedDirty && activeSchedGameId) {
+        if (!(await confirmDialog(t('sched.confirmDiscard')))) return;
+      }
+      const sel = $('storeGameSelect');
+      if (sel) sel.value = gid;
+      onStoreGameSelected(true);
+    }
+    await runGameAction(running ? 'stop' : 'start', gid);
   }
 
   function updateStoreButtons(cat) {
@@ -612,6 +690,8 @@ import { LOCALES } from './locales/locales.js';
 
     if (!entry || !entry.spec) {
       $('storeGameMeta').classList.add('hidden');
+      if ($('storeGameNameEn')) $('storeGameNameEn').textContent = '-';
+      if ($('storeGameTriggerPill')) $('storeGameTriggerPill').classList.add('hidden');
       if ($('storeEmptyHint')) {
         $('storeEmptyHint').textContent = overview && overview.connected ? t('store.empty') : t('store.needConnect');
         $('storeEmptyHint').classList.remove('hidden');
@@ -622,14 +702,23 @@ import { LOCALES } from './locales/locales.js';
     }
     const spec = entry.spec;
     const st = statusLabelForGame(cat);
+    const names = gameNames(spec);
+    const schedule = getScheduleItem(gid);
+    const hasLogo = Boolean(GAME_LOGOS_PRESENT[gid]);
 
     $('storeGameMeta').classList.remove('hidden');
     if ($('storeEmptyHint')) $('storeEmptyHint').classList.add('hidden');
-    $('storeGameName').textContent = `${spec.name} · ${spec.game_name}`;
+    $('storeGameName').textContent = names.zh;
+    if ($('storeGameNameEn')) $('storeGameNameEn').textContent = names.en;
     const cover = $('storeGameCover');
     if (cover) {
-      cover.className = 'hero-cover art-' + gid;
-      cover.replaceChildren(createEl('span', 'hero-cover-glyph', gameGlyph(spec)));
+      cover.className = 'hero-cover art-' + gid + (hasLogo ? ' has-logo' : '');
+      cover.replaceChildren();
+      if (!hasLogo) cover.appendChild(createEl('span', 'hero-cover-glyph', gameGlyph(spec)));
+    }
+    if ($('storeGameTriggerPill')) {
+      $('storeGameTriggerPill').className = 'pill muted-pill';
+      $('storeGameTriggerPill').textContent = String((schedule && schedule.trigger) || gid);
     }
     $('storeGameStatePill').className = 'pill ' + st.cls;
     $('storeGameStatePill').textContent = st.text;
@@ -1373,8 +1462,8 @@ import { LOCALES } from './locales/locales.js';
     mgrUpdateJobTimer = setInterval(() => pollMgrUpdateJobOnce(jobId, preUpdateSha), 2000);
   }
 
-  async function runGameAction(action) {
-    const gid = $('storeGameSelect').value;
+  async function runGameAction(action, gidOverride) {
+    const gid = gidOverride || $('storeGameSelect').value;
     if (!gid) return;
     if (action === 'uninstall' && !(await confirmDialog(t('store.confirmUninstall', { game: gid })))) return;
     try {
