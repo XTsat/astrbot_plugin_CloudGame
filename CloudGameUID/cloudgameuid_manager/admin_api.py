@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+import math
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
@@ -29,10 +30,22 @@ from .client import CGMClientError, CloudGameManagerClient
 from .schedules import CGMGameScheduleStore
 from ..cloudgameuid_config.cg_config import (
     cgconfig,
+    get_cg_admin_ids,
+    get_cg_help_font_path,
+    get_cg_help_theme,
+    get_cg_trigger,
     get_cgm_access_token,
+    get_cgm_config_ttl,
+    get_cgm_group_login_require_confirm,
+    get_cgm_login_qr,
+    get_cgm_login_ttl,
+    get_cgm_poll_interval,
     get_cgm_public_url,
     get_cgm_request_timeout,
     get_cgm_server_url,
+    get_cgm_web_host,
+    get_cgm_web_port,
+    is_legacy_direct_adapters_enabled,
 )
 from ..utils.resource.RESOURCE_PATH import OKWW_BINDINGS_PATH
 
@@ -208,6 +221,108 @@ class CGMAdminController:
             cgconfig.set_config("CGMPublicUrl", pub)
 
         return True, "连接配置已保存", self.get_connection_info()
+
+    def get_plugin_settings(self) -> dict[str, Any]:
+        return {
+            "CGTrigger": get_cg_trigger(),
+            "CGAdminIds": sorted(get_cg_admin_ids()),
+            "CGMWebHost": get_cgm_web_host(),
+            "CGMWebPort": get_cgm_web_port(),
+            "CGMLoginTTL": int(get_cgm_login_ttl()),
+            "CGMLoginQR": get_cgm_login_qr(),
+            "CGMGroupLoginRequireConfirm": get_cgm_group_login_require_confirm(),
+            "CGMConfigTTL": int(get_cgm_config_ttl()),
+            "CGHelpTheme": get_cg_help_theme(),
+            "CGHelpFontPath": get_cg_help_font_path(),
+            "CGMPollInterval": get_cgm_poll_interval(),
+            "CGMRequestTimeout": get_cgm_request_timeout(),
+            "EnableLegacyDirectAdapters": is_legacy_direct_adapters_enabled(),
+        }
+
+    def update_plugin_settings(self, payload: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
+        updates: dict[str, Any] = {}
+
+        if "CGTrigger" in payload:
+            trigger = str(payload.get("CGTrigger") or "").strip()
+            if not trigger or any(ch.isspace() for ch in trigger):
+                return False, "全局队列指令触发词不能为空且不能包含空白字符", self.get_plugin_settings()
+            updates["CGTrigger"] = trigger
+
+        if "CGAdminIds" in payload:
+            raw_admin_ids = payload.get("CGAdminIds")
+            if isinstance(raw_admin_ids, str):
+                parts = re.split(r"[\s,，]+", raw_admin_ids)
+            elif isinstance(raw_admin_ids, (list, tuple)):
+                parts = [str(item) for item in raw_admin_ids]
+            else:
+                return False, "管理员用户 ID 必须为列表", self.get_plugin_settings()
+            updates["CGAdminIds"] = [item.strip() for item in parts if item.strip()]
+
+        if "CGMWebHost" in payload:
+            host = str(payload.get("CGMWebHost") or "").strip()
+            if not host:
+                return False, "内置用户网页服务监听地址不能为空", self.get_plugin_settings()
+            updates["CGMWebHost"] = host
+
+        if "CGMWebPort" in payload:
+            try:
+                port = int(str(payload.get("CGMWebPort")).strip())
+            except (TypeError, ValueError):
+                return False, "内置用户网页服务监听端口必须为整数", self.get_plugin_settings()
+            if port < 0 or port > 65535:
+                return False, "内置用户网页服务监听端口需在 0~65535 之间", self.get_plugin_settings()
+            updates["CGMWebPort"] = port
+
+        int_specs = (
+            ("CGMLoginTTL", "一次性网页登录有效期", 60, 1800),
+            ("CGMConfigTTL", "个人每日任务配置链接有效期", 120, 3600),
+        )
+        for key, label, min_value, max_value in int_specs:
+            if key not in payload:
+                continue
+            try:
+                value = int(str(payload.get(key)).strip())
+            except (TypeError, ValueError):
+                return False, f"{label}必须为整数", self.get_plugin_settings()
+            if value < min_value or value > max_value:
+                return False, f"{label}需在 {min_value}~{max_value} 之间", self.get_plugin_settings()
+            updates[key] = value
+
+        float_specs = (
+            ("CGMPollInterval", "CloudGameManager 任务轮询间隔", 1.0, 120.0),
+            ("CGMRequestTimeout", "CloudGameManager 请求超时", 5.0, 180.0),
+        )
+        for key, label, min_value, max_value in float_specs:
+            if key not in payload:
+                continue
+            try:
+                value = float(str(payload.get(key)).strip())
+            except (TypeError, ValueError):
+                return False, f"{label}必须为数字", self.get_plugin_settings()
+            if not math.isfinite(value) or value < min_value or value > max_value:
+                return False, f"{label}需在 {min_value:g}~{max_value:g} 之间", self.get_plugin_settings()
+            updates[key] = value
+
+        for key in ("CGMLoginQR", "CGMGroupLoginRequireConfirm", "EnableLegacyDirectAdapters"):
+            if key in payload:
+                raw_bool = payload.get(key)
+                if isinstance(raw_bool, bool):
+                    updates[key] = raw_bool
+                else:
+                    updates[key] = str(raw_bool).strip().lower() in {"1", "true", "yes", "on"}
+
+        if "CGHelpTheme" in payload:
+            theme = str(payload.get("CGHelpTheme") or "").strip()
+            if theme not in ("红黑", "蓝紫"):
+                return False, "帮助图配色主题仅支持「红黑」或「蓝紫」", self.get_plugin_settings()
+            updates["CGHelpTheme"] = theme
+
+        if "CGHelpFontPath" in payload:
+            updates["CGHelpFontPath"] = str(payload.get("CGHelpFontPath") or "").strip()
+
+        for key, value in updates.items():
+            cgconfig.set_config(key, value)
+        return True, "插件设置已保存", self.get_plugin_settings()
 
     async def test_connection(self) -> tuple[bool, str, dict[str, Any]]:
         try:

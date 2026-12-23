@@ -21,6 +21,12 @@
 
     <div id="toast" class="toast hidden"></div>
 
+    <nav class="page-tabs" role="tablist" aria-label="CloudGame 控制台页面">
+      <button id="tabConsoleBtn" class="page-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="tabPanelConsole" data-i18n="tabs.console">控制台</button>
+      <button id="tabSettingsBtn" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="tabPanelSettings" data-i18n="tabs.settings">设置</button>
+    </nav>
+
+    <div id="tabPanelConsole" class="tab-panel" role="tabpanel">
     <!-- 1. CloudGameManager Connection -->
     <section class="card">
       <div class="card-head">
@@ -318,6 +324,107 @@
         </div>
       </div>
     </section>
+    </div>
+
+    <div id="tabPanelSettings" class="tab-panel hidden" role="tabpanel">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="settings.title">插件设置</h2>
+            <span class="muted" style="font-size:12px;" data-i18n="settings.desc">修改插件配置，部分配置保存后需重载插件生效</span>
+          </div>
+        </div>
+        <p class="muted" style="margin-bottom:10px;" data-i18n="settings.connHint">CloudGameManager 连接配置请到「控制台」页修改。</p>
+
+        <h3 class="settings-group-title" data-i18n="settings.groupBasic">基础</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="setCgTrigger" data-i18n="settings.cgTrigger">全局队列指令触发词</label>
+            <input id="setCgTrigger" type="text" placeholder="cg" />
+            <p class="muted field-hint" data-i18n="settings.cgTriggerHint">修改后需重载插件生效</p>
+          </div>
+          <div class="field">
+            <label for="setAdminIds" data-i18n="settings.adminIds">管理员用户 ID</label>
+            <textarea id="setAdminIds" rows="3" data-i18n-placeholder="settings.adminIdsPlaceholder" placeholder="每行一个用户 ID"></textarea>
+            <p class="muted field-hint" data-i18n="settings.adminIdsHint">每行一个用户 ID（如 QQ 号）；这些用户与 AstrBot 管理员一样可使用管理指令</p>
+          </div>
+        </div>
+
+        <h3 class="settings-group-title" data-i18n="settings.groupWeb">网页登录与个人配置</h3>
+        <div class="grid-3">
+          <div class="field">
+            <label for="setWebHost" data-i18n="settings.webHost">内置用户网页服务监听地址</label>
+            <input id="setWebHost" type="text" placeholder="0.0.0.0" />
+          </div>
+          <div class="field">
+            <label for="setWebPort" data-i18n="settings.webPort">内置用户网页服务监听端口</label>
+            <input id="setWebPort" type="number" min="0" max="65535" step="1" />
+            <p class="muted field-hint" data-i18n="settings.webPortHint">设为 0 关闭内置网页服务</p>
+          </div>
+          <div class="field">
+            <label for="setLoginTtl" data-i18n="settings.loginTtl">一次性网页登录有效期(秒)</label>
+            <input id="setLoginTtl" type="number" min="60" max="1800" step="1" />
+          </div>
+          <div class="field">
+            <label for="setConfigTtl" data-i18n="settings.configTtl">个人每日任务配置链接有效期(秒)</label>
+            <input id="setConfigTtl" type="number" min="120" max="3600" step="1" />
+          </div>
+          <div class="field">
+            <label class="toggle-box">
+              <input id="setLoginQr" type="checkbox" />
+              <span data-i18n="settings.loginQr">登录链接附带二维码图片</span>
+            </label>
+          </div>
+          <div class="field">
+            <label class="toggle-box">
+              <input id="setGroupConfirm" type="checkbox" />
+              <span data-i18n="settings.groupConfirm">群聊登录开启 4 位确认码二次校验</span>
+            </label>
+          </div>
+        </div>
+
+        <h3 class="settings-group-title" data-i18n="settings.groupHelp">帮助图</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="setHelpTheme" data-i18n="settings.helpTheme">帮助图配色主题</label>
+            <select id="setHelpTheme">
+              <option value="红黑" data-i18n="settings.themeRed">红黑</option>
+              <option value="蓝紫" data-i18n="settings.themeBlue">蓝紫</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setHelpFontPath" data-i18n="settings.helpFontPath">帮助图字体文件路径</label>
+            <input id="setHelpFontPath" type="text" data-i18n-placeholder="settings.helpFontPathPlaceholder" placeholder="留空使用内置思源黑体" />
+          </div>
+        </div>
+
+        <h3 class="settings-group-title" data-i18n="settings.groupAdvanced">高级</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="setPollInterval" data-i18n="settings.pollInterval">CloudGameManager 任务轮询间隔(秒)</label>
+            <input id="setPollInterval" type="number" min="1" max="120" step="0.5" />
+          </div>
+          <div class="field">
+            <label for="setRequestTimeout" data-i18n="settings.requestTimeout">CloudGameManager 请求超时(秒)</label>
+            <input id="setRequestTimeout" type="number" min="5" max="180" step="0.5" />
+          </div>
+        </div>
+
+        <h3 class="settings-group-title" data-i18n="settings.groupLegacy">已废弃</h3>
+        <div class="field">
+          <label class="toggle-box">
+            <input id="setLegacyEnabled" type="checkbox" />
+            <span data-i18n="settings.legacyEnabled">启用旧版直连 SRA / OK-WW 适配器（已废弃）</span>
+          </label>
+          <p class="muted field-hint" data-i18n="settings.legacyHint">旧版直连 SRA / OK-WW 已废弃，仅用于未迁移用户过渡，建议改用 CloudGameManager</p>
+        </div>
+
+        <div class="actions-row">
+          <button id="saveSettingsBtn" class="btn primary" type="button" data-i18n="settings.save">保存插件设置</button>
+          <span id="settingsMsg" class="muted inline-msg"></span>
+        </div>
+      </section>
+    </div>
   </div>
 
   <script type="module" src="./app.js"></script>

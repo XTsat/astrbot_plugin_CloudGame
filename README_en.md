@@ -19,7 +19,7 @@
 - **Secure web login for groups and private chats**: a login started in a group @-mentions the sender with a one-time HTTPS link. The page supports QR scan, phone SMS, account password, Perfect World pass and CAPTCHA. First visit asks for a 4-digit PIN to lock the browser session; an optional 4-digit group confirmation code is available.
 - **Per-user daily task configuration page**: send `<game>任务配置` or `cg配置 [game]` to get a personal link and freely toggle / reorder daily tasks and their options.
 - **Scheduled daily tasks**: set a daily time and timeout per game; tasks are queued automatically and notifications are pushed.
-- **Built-in admin console**: open the “Cloud Game” console view from the AstrBot plugin detail page to configure the CloudGameManager connection, install / update / start / stop / uninstall games, edit per-game daily time and timeout, manage bound accounts, migrate legacy bindings and check CloudGameManager self-updates.
+- **Built-in admin console**: open the “Cloud Game” console view from the AstrBot plugin detail page to configure the CloudGameManager connection, install / update / start / stop / uninstall games, edit per-game daily time and timeout, manage bound accounts, migrate legacy bindings and check CloudGameManager self-updates; the view has a Console tab and a Settings tab where plugin settings can be edited directly.
 - **Legacy direct SRA / OK-WW adapters** (deprecated, off by default): compatibility for users who have not migrated; they turn off automatically once `CGMServerUrl` is set so the `okww` commands do not conflict.
 
 ## Commands

@@ -51,6 +51,12 @@ def register_cgm_admin_web_api(context: Any, controller: CGMAdminController) -> 
     async def api_test_connection() -> Any:
         return _triple(await controller.test_connection())
 
+    async def api_get_settings() -> Any:
+        return _ok(controller.get_plugin_settings())
+
+    async def api_update_settings() -> Any:
+        return _triple(controller.update_plugin_settings(await _body()))
+
     # ── CloudGameManager 自更新 ──
 
     async def api_manager_update_status() -> Any:
@@ -129,6 +135,8 @@ def register_cgm_admin_web_api(context: Any, controller: CGMAdminController) -> 
         (f"{ROUTE_PREFIX}/overview", api_overview, ["GET"], "云游戏管理控制台概览"),
         (f"{ROUTE_PREFIX}/connection", api_update_connection, ["POST"], "保存 CloudGameManager 连接配置"),
         (f"{ROUTE_PREFIX}/connection/test", api_test_connection, ["POST"], "测试 CloudGameManager 连通性"),
+        (f"{ROUTE_PREFIX}/settings", api_get_settings, ["GET"], "读取插件设置"),
+        (f"{ROUTE_PREFIX}/settings", api_update_settings, ["POST"], "保存插件设置"),
         (f"{ROUTE_PREFIX}/manager/update", api_manager_update_status, ["GET"], "CloudGameManager 更新状态"),
         (
             f"{ROUTE_PREFIX}/manager/update/check",

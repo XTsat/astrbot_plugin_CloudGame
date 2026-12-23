@@ -48,6 +48,9 @@ import { LOCALES } from './locales/locales.js';
   let accOnlyAutoDaily = false;
   let accSearchText = '';
   let accActionBusy = false;
+  let activeTab = 'console';
+  let settingsLoaded = false;
+  let settingsSaving = false;
 
   function applyI18n() {
     document.title = t('title');
@@ -1040,6 +1043,125 @@ import { LOCALES } from './locales/locales.js';
     await Promise.all([refreshOverviewOnly(), refreshAccounts()]);
   }
 
+  function setActiveTab(tab) {
+    const next = tab === 'settings' ? 'settings' : 'console';
+    activeTab = next;
+    const consolePanel = $('tabPanelConsole');
+    const settingsPanel = $('tabPanelSettings');
+    const consoleBtn = $('tabConsoleBtn');
+    const settingsBtn = $('tabSettingsBtn');
+    if (consolePanel) consolePanel.classList.toggle('hidden', next !== 'console');
+    if (settingsPanel) settingsPanel.classList.toggle('hidden', next !== 'settings');
+    [[consoleBtn, 'console'], [settingsBtn, 'settings']].forEach(([btn, name]) => {
+      if (!btn) return;
+      btn.classList.toggle('is-active', next === name);
+      if (typeof btn.setAttribute === 'function') {
+        btn.setAttribute('aria-selected', next === name ? 'true' : 'false');
+      }
+    });
+    if (next === 'settings' && !settingsLoaded) loadSettings();
+  }
+
+  function setSettingsMsg(msg, kind) {
+    const el = $('settingsMsg');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'muted inline-msg' + (kind ? ' ' + kind : '');
+  }
+
+  function applySettingsData(data) {
+    if (!data || typeof data !== 'object') return;
+    const setValue = (id, value) => {
+      const el = $(id);
+      if (el) el.value = value === undefined || value === null ? '' : String(value);
+    };
+    const setChecked = (id, value) => {
+      const el = $(id);
+      if (el) el.checked = Boolean(value);
+    };
+    setValue('setCgTrigger', data.CGTrigger);
+    setValue('setAdminIds', (Array.isArray(data.CGAdminIds) ? data.CGAdminIds : []).join('\n'));
+    setValue('setWebHost', data.CGMWebHost);
+    setValue('setWebPort', data.CGMWebPort);
+    setValue('setLoginTtl', data.CGMLoginTTL);
+    setChecked('setLoginQr', data.CGMLoginQR);
+    setChecked('setGroupConfirm', data.CGMGroupLoginRequireConfirm);
+    setValue('setConfigTtl', data.CGMConfigTTL);
+    setValue('setHelpTheme', data.CGHelpTheme || '红黑');
+    setValue('setHelpFontPath', data.CGHelpFontPath);
+    setValue('setPollInterval', data.CGMPollInterval);
+    setValue('setRequestTimeout', data.CGMRequestTimeout);
+    setChecked('setLegacyEnabled', data.EnableLegacyDirectAdapters);
+  }
+
+  async function loadSettings() {
+    setSettingsMsg(t('settings.loading'), '');
+    try {
+      const data = await api('/settings');
+      applySettingsData(data || {});
+      settingsLoaded = true;
+      setSettingsMsg('', '');
+    } catch (err) {
+      const msg = (err && err.message) || t('settings.loadFailed');
+      setSettingsMsg(msg, 'err');
+      showToast(msg, true);
+    }
+  }
+
+  async function saveSettings() {
+    if (settingsSaving) return;
+    const numVal = (id) => {
+      const el = $(id);
+      const raw = el ? String(el.value || '').trim() : '';
+      return raw === '' ? NaN : Number(raw);
+    };
+    const payload = {
+      CGTrigger: String($('setCgTrigger').value || '').trim(),
+      CGAdminIds: String($('setAdminIds').value || '')
+        .split(/[\s,，]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+      CGMWebHost: String($('setWebHost').value || '').trim(),
+      CGMWebPort: numVal('setWebPort'),
+      CGMLoginTTL: numVal('setLoginTtl'),
+      CGMLoginQR: Boolean($('setLoginQr').checked),
+      CGMGroupLoginRequireConfirm: Boolean($('setGroupConfirm').checked),
+      CGMConfigTTL: numVal('setConfigTtl'),
+      CGHelpTheme: String($('setHelpTheme').value || '红黑'),
+      CGHelpFontPath: String($('setHelpFontPath').value || '').trim(),
+      CGMPollInterval: numVal('setPollInterval'),
+      CGMRequestTimeout: numVal('setRequestTimeout'),
+      EnableLegacyDirectAdapters: Boolean($('setLegacyEnabled').checked),
+    };
+    const numericKeys = ['CGMWebPort', 'CGMLoginTTL', 'CGMConfigTTL', 'CGMPollInterval', 'CGMRequestTimeout'];
+    if (numericKeys.some((key) => !Number.isFinite(payload[key]))) {
+      const msg = t('settings.invalidNumber');
+      setSettingsMsg(msg, 'err');
+      showToast(msg, true);
+      return;
+    }
+    settingsSaving = true;
+    setSettingsMsg(t('settings.saving'), '');
+    try {
+      const data = await api('/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (data && typeof data === 'object') applySettingsData(data);
+      settingsLoaded = true;
+      const okText = t('settings.saved');
+      setSettingsMsg(okText, 'ok');
+      showToast(okText, false);
+    } catch (err) {
+      const msg = (err && err.message) || t('settings.saveFailed');
+      setSettingsMsg(msg, 'err');
+      showToast(msg, true);
+    } finally {
+      settingsSaving = false;
+    }
+  }
+
   async function pollJobOnce(jobId) {
     try {
       const data = await api(`/jobs/${encodeURIComponent(jobId)}`);
@@ -1212,6 +1334,9 @@ import { LOCALES } from './locales/locales.js';
 
   function bindEvents() {
     $('reloadAllBtn').onclick = refreshOverview;
+    if ($('tabConsoleBtn')) $('tabConsoleBtn').onclick = () => setActiveTab('console');
+    if ($('tabSettingsBtn')) $('tabSettingsBtn').onclick = () => setActiveTab('settings');
+    if ($('saveSettingsBtn')) $('saveSettingsBtn').onclick = saveSettings;
     $('storeGameSelect').onchange = onStoreGameSelected;
     $('schedGameSelect').onchange = () => onSchedGameSelected(false);
 
