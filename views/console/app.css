@@ -470,8 +470,8 @@ tbody tr.active-row {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
 }
 
-.toast.ok { border-color: var(--cg-ok-border); background-color: var(--cg-ok-bg); color: var(--cg-ok-fg); }
-.toast.err { border-color: var(--cg-err-border); background-color: var(--cg-err-bg); color: var(--cg-err-fg); }
+.toast.ok { border-color: var(--cg-ok-border); background-image: linear-gradient(var(--cg-ok-bg), var(--cg-ok-bg)); color: var(--cg-ok-fg); }
+.toast.err { border-color: var(--cg-err-border); background-image: linear-gradient(var(--cg-err-bg), var(--cg-err-bg)); color: var(--cg-err-fg); }
 .inline-msg { margin-left: 6px; }
 .inline-msg.ok { color: var(--cg-ok-fg); font-weight: 600; }
 .inline-msg.warn { color: var(--cg-warn-fg); font-weight: 600; }
