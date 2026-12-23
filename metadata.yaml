@@ -1,0 +1,27 @@
+name: astrbot_plugin_CloudGame
+display_name: 云游戏统一助手
+short_desc: 多云游戏共享队列、网页登录与每日任务自动化（CloudGameManager）
+desc: |
+  CloudGameUID 的 AstrBot 版本：对接 CloudGameManager 统一云游戏后端（鸣潮 / 星穹铁道 / 终末地 / 异环 / 原神），
+  提供群聊与私聊安全网页登录、每用户独立每日任务配置网页、全局共享串行队列、自动每日定时任务与内置管理控制台。
+version: "v0.1.0"
+author: XTsat
+repo: https://github.com/XTsat/astrbot_plugin_CloudGame
+category: game
+astrbot_version: ">=4.29.2"
+social_link: https://github.com/XTsat
+tags:
+  - 云游戏
+  - 云·鸣潮
+  - 星穹铁道
+  - 终末地
+  - 异环
+  - 原神
+  - 自动化
+  - 每日任务
+  - 网页登录
+  - 队列
+views:
+  - name: console
+    title: 云游戏管理控制台
+    description: 连接 CloudGameManager，安装云游戏并配置各游戏每日执行时间与超时

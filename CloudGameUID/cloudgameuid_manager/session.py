@@ -1,0 +1,1397 @@
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
+from copy import deepcopy
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+import time
+from typing import Any
+
+from .bindings import CGMBindingStore, CGMBoundAccount, enforce_locked_task_configs
+from .client import CGMClientError, CGMMaintenanceError, CloudGameManagerClient
+from .schedules import (
+    DEFAULT_GAME_METADATA,
+    PERSONAL_TASK_WHITELIST,
+    CGMGameScheduleStore,
+    CGMSchemaCacheStore,
+    apply_required_task_config_defaults,
+    filter_allowed_task_configs,
+    filter_allowed_tasks,
+)
+from .user_web import (
+    CGM_LOGIN_STORE,
+    CGM_USER_ROUTE_PREFIX,
+    UnifiedLoginSession,
+    UnifiedLoginSessionStore,
+    build_login_link_message,
+    resolve_task_key_alias,
+)
+from ..compat.logger import logger
+from ..utils.sender import (
+    SendFunc,
+    format_duration,
+    is_bot_owner,
+    mask_user_id,
+    safe_send,
+    send_at_user,
+)
+
+QueueSendResolver = Callable[[str, str, CGMBoundAccount], Awaitable[SendFunc | None]]
+AccountTagRotatedCallback = Callable[[str, str, str, CGMBoundAccount], Awaitable[Any]]
+
+_TERMINAL_QUEUE_STATES = frozenset({"completed", "failed", "timeout", "cancelled"})
+# CloudGameManager statuses meaning the task left the queue and is executing (browser lease + game run).
+_EXECUTING_QUEUE_STATES = frozenset({"preparing", "running"})
+EXIT_MAINTENANCE = 20
+EXIT_LOGIN_REQUIRED = 21
+_MAX_COMPLETION_WARNING_LEN = 200
+DEFAULT_QUOTA_GRACE_SECONDS = 12.0
+
+
+def _format_minutes_zh(total_minutes: int) -> str:
+    mins = max(0, int(total_minutes))
+    hours, rem = divmod(mins, 60)
+    if hours > 0 and rem > 0:
+        return f"{hours}小时{rem}分钟"
+    if hours > 0:
+        return f"{hours}小时"
+    return f"{rem}分钟"
+
+
+def format_cloud_quota_summary(quota: dict[str, Any] | None) -> str:
+    """Format a checked cloud_quota dict into a concise pass + remaining playtime line."""
+    if not isinstance(quota, dict) or not quota.get("checked"):
+        return ""
+    parts: list[str] = []
+    pass_name = str(quota.get("pass_name") or "").strip() or "畅玩卡"
+    has_pass = quota.get("has_pass")
+    pass_days = quota.get("pass_days_left")
+    pass_expire = str(quota.get("pass_expire_text") or "").strip()
+    if has_pass is True:
+        if isinstance(pass_days, (int, float)) and not isinstance(pass_days, bool) and pass_days >= 0:
+            parts.append(f"🎫 {pass_name}：剩余 {int(pass_days)} 天")
+        elif pass_expire:
+            parts.append(f"🎫 {pass_name}：{pass_expire}")
+        else:
+            parts.append(f"🎫 {pass_name}：有效")
+    elif has_pass is False:
+        parts.append(f"🎫 {pass_name}：未开通")
+
+    rem_text = str(quota.get("remaining_text") or "").strip()
+    rem_min = quota.get("remaining_minutes")
+    if rem_text:
+        parts.append(f"⏱️ 可用时长：{rem_text}")
+    elif isinstance(rem_min, (int, float)) and not isinstance(rem_min, bool) and rem_min >= 0:
+        parts.append(f"⏱️ 可用时长：{_format_minutes_zh(int(rem_min))}")
+
+    return " | ".join(parts)
+
+
+def _extract_cloud_quota(task: dict[str, Any]) -> dict[str, Any] | None:
+    res = task.get("result")
+    if isinstance(res, dict) and isinstance(res.get("cloud_quota"), dict):
+        return dict(res["cloud_quota"])
+    top = task.get("cloud_quota")
+    if isinstance(top, dict):
+        return dict(top)
+    return None
+
+
+def _is_no_playtime_result(task: dict[str, Any]) -> bool:
+    res = task.get("result")
+    if isinstance(res, dict):
+        stop_reason = str(res.get("stop_reason") or "").strip().lower()
+        if stop_reason == "no_playtime":
+            return True
+        last_result = str(res.get("last_result") or "").strip().lower()
+        if last_result in ("no_playtime", "zero_duration"):
+            return True
+        quota = res.get("cloud_quota")
+        if isinstance(quota, dict) and quota.get("exhausted") is True:
+            return True
+    quota_top = task.get("cloud_quota")
+    if isinstance(quota_top, dict) and quota_top.get("exhausted") is True:
+        return True
+    return False
+
+
+def _is_login_required_result(task: dict[str, Any]) -> bool:
+    err = str(task.get("error") or "").lower()
+    res = task.get("result")
+    res_str = ""
+    if isinstance(res, dict):
+        last_result = str(res.get("last_result") or "").lower()
+        exit_code = res.get("last_exit_code")
+        if last_result == "maintenance" or exit_code == EXIT_MAINTENANCE:
+            return False
+        if last_result == "login_required" or exit_code == EXIT_LOGIN_REQUIRED:
+            return True
+        res_str = str(res.get("last_error") or res.get("error") or "").lower()
+    if "maintenance" in err or "维护" in err:
+        return False
+    combined = f"{err} {res_str}"
+    return any(k in combined for k in ("login_required", "登录态", "未登录", "重新登录", "need_login"))
+
+
+def _extract_completion_warning(task: dict[str, Any], *, max_len: int = _MAX_COMPLETION_WARNING_LEN) -> str:
+    """Extract and sanitize a non-fatal completion warning from ``task['result']``."""
+    res = task.get("result")
+    if not isinstance(res, dict):
+        return ""
+    raw = ""
+    for key in ("warning", "last_warning"):
+        val = res.get(key)
+        if val is None:
+            continue
+        if isinstance(val, (list, tuple)):
+            text = "；".join(part for item in val if (part := " ".join(str(item).split())))
+        else:
+            text = " ".join(str(val).split())
+        if text:
+            raw = text
+            break
+    if not raw:
+        return ""
+    if len(raw) > max_len:
+        return raw[: max(1, max_len - 1)].rstrip() + "…"
+    return raw
+
+
+def _parse_iso_timestamp(value: Any) -> float | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp()
+
+
+def compute_task_elapsed(task: dict[str, Any], tracked: TrackedCGMTask) -> float | None:
+    """Single-task execution seconds (queue-wait excluded), or None when it is unknown.
+
+    Prefers CloudGameManager's own ``started_at`` / ``finished_at`` (set when the task leaves the queue and
+    when it terminates); falls back to the moment this watcher first observed the task executing.
+    """
+    started = _parse_iso_timestamp(task.get("started_at"))
+    finished = _parse_iso_timestamp(task.get("finished_at"))
+    if started is not None and finished is not None and finished >= started:
+        return finished - started
+    if tracked.running_since is not None:
+        return max(0.0, time.monotonic() - tracked.running_since)
+    return None
+
+
+@dataclass(slots=True)
+class TrackedCGMTask:
+    cgm_task_id: str
+    game_id: str
+    game_label: str
+    kind: str  # "login_session" | "run_tasks" | "single_task"
+    user_id: str
+    alias: str
+    account_tag: str
+    send: SendFunc | None
+    cmd_prefix: str
+    is_auto_daily: bool = False
+    tasks_label: str = ""
+    started_at: float = field(default_factory=time.monotonic)  # submit time (includes queue wait)
+    running_since: float | None = None  # monotonic time execution was first observed (excludes queue wait)
+    start_notified: bool = False
+    login_token: str = ""
+    bg_task: asyncio.Task[None] | None = None
+
+
+class CGMSessionManager:
+    """Unified CloudGameManager session & queue tracker for login, manual runs, and auto-daily."""
+
+    def __init__(
+        self,
+        *,
+        bindings: CGMBindingStore,
+        schedules: CGMGameScheduleStore,
+        login_store: UnifiedLoginSessionStore | None = None,
+        schema_cache: CGMSchemaCacheStore | None = None,
+        quota_grace_seconds: float = DEFAULT_QUOTA_GRACE_SECONDS,
+        on_account_tag_rotated: AccountTagRotatedCallback | None = None,
+    ) -> None:
+        self.bindings = bindings
+        self.schedules = schedules
+        self.login_store = login_store or CGM_LOGIN_STORE
+        self.schema_cache = schema_cache
+        self.quota_grace_seconds = max(0.0, float(quota_grace_seconds))
+        self.on_account_tag_rotated = on_account_tag_rotated
+        self._tracked: dict[str, TrackedCGMTask] = {}
+        self._lock = asyncio.Lock()
+
+    async def _bind_account_with_tag_migration(
+        self,
+        game_id: str,
+        user_id: str,
+        alias: str,
+        account_tag: str,
+        *,
+        set_active: bool = True,
+        session_valid: bool = True,
+    ) -> CGMBoundAccount:
+        accounts, _ = self.bindings.list_accounts(game_id, user_id)
+        prev = next(
+            (
+                acc
+                for acc in accounts
+                if acc.alias.lower() == alias.lower()
+                or acc.account_tag.lower() == account_tag.lower()
+            ),
+            None,
+        )
+        old_tag = prev.account_tag if prev is not None else ""
+        was_auto_daily = bool(prev.auto_daily) if prev is not None else False
+        bound = self.bindings.bind_account(
+            game_id,
+            user_id,
+            alias,
+            account_tag,
+            set_active=set_active,
+            session_valid=session_valid,
+        )
+        if (
+            old_tag
+            and old_tag != bound.account_tag
+            and (was_auto_daily or bound.auto_daily)
+            and self.on_account_tag_rotated is not None
+        ):
+            try:
+                await self.on_account_tag_rotated(game_id, str(user_id), old_tag, bound)
+            except Exception as exc:
+                logger.warning(
+                    f"[CloudGameManager] 账号标签轮换迁移回调失败({game_id}/{old_tag}->{bound.account_tag}): {exc}"
+                )
+        return bound
+
+    def resolve_single_task_key(
+        self,
+        game_id: str,
+        raw_task_name: str,
+        *,
+        account: CGMBoundAccount | None = None,
+        catalog_tasks: Any = None,
+    ) -> str:
+        """Resolve a user-supplied single_task name or Chinese display label to its canonical task key."""
+        gid = str(game_id or "").strip().lower()
+        raw = str(raw_task_name or "").strip()
+        if not raw:
+            return ""
+        cached_schema = (
+            self.schema_cache.get(gid, allow_stale=True)
+            if self.schema_cache is not None
+            else None
+        )
+        known_keys = (
+            list(account.task_configs.keys())
+            if (account is not None and account.task_configs)
+            else None
+        )
+        return resolve_task_key_alias(
+            gid,
+            raw,
+            catalog_tasks=catalog_tasks,
+            schema=cached_schema,
+            known_keys=known_keys,
+        )
+
+    def build_task_payload(
+        self,
+        game_id: str,
+        account: CGMBoundAccount | None,
+        *,
+        default_tasks: list[str],
+        single_task_name: str | None = None,
+        catalog_tasks: Any = None,
+    ) -> tuple[str, dict[str, Any], str]:
+        """Build CloudGameManager /api/queue/tasks payload including per-user task_config_overrides."""
+        gid = game_id.strip().lower()
+        user_overrides = (
+            enforce_locked_task_configs(gid, filter_allowed_task_configs(gid, account.task_configs))
+            if (account is not None and account.task_configs)
+            else {}
+        )
+        overrides = deepcopy(user_overrides)
+        extra = dict(account.extra_options) if (account is not None and account.extra_options) else {}
+
+        if single_task_name:
+            kind = "single_task"
+            resolved_task = self.resolve_single_task_key(
+                gid,
+                single_task_name,
+                account=account,
+                catalog_tasks=catalog_tasks,
+            )
+            overrides = apply_required_task_config_defaults(gid, [resolved_task], overrides)
+            overrides = enforce_locked_task_configs(gid, overrides)
+            payload: dict[str, Any] = {
+                "task": resolved_task,
+                "exit_browser_after": True,
+                "notify": False,
+            }
+            if resolved_task in overrides:
+                payload["task_config_overrides"] = {resolved_task: overrides[resolved_task]}
+            elif overrides:
+                payload["task_config_overrides"] = overrides
+            desc = f"单任务【{resolved_task}】"
+        else:
+            kind = "run_tasks"
+            sanitized_user_tasks = (
+                filter_allowed_tasks(gid, account.tasks) if (account is not None and account.tasks) else []
+            )
+            allowed_defaults = filter_allowed_tasks(gid, default_tasks) or list(default_tasks)
+            tasks_to_run = sanitized_user_tasks if sanitized_user_tasks else allowed_defaults
+            overrides = apply_required_task_config_defaults(gid, tasks_to_run, overrides)
+            overrides = enforce_locked_task_configs(gid, overrides)
+            payload = {
+                "tasks": tasks_to_run,
+                "exit_browser_after": True,
+                "notify": False,
+            }
+            if overrides:
+                payload["task_config_overrides"] = overrides
+            desc = "每日任务"
+
+        for key in ("workflow_name", "workflow_step_path", "one_dragon_config", "plan_id"):
+            if extra.get(key):
+                payload[key] = extra[key]
+        return kind, payload, desc
+
+    async def start_web_login(
+        self,
+        client: CloudGameManagerClient,
+        *,
+        game_id: str,
+        user_id: str,
+        requested_alias: str | None,
+        send: SendFunc,
+        cmd_prefix: str,
+        public_base_url: str,
+        login_ttl: float,
+        is_group: bool,
+        require_chat_confirm: bool = False,
+        use_qr: bool = False,
+        bot_id: str = "",
+        temp_dir: Path | None = None,
+        poll_interval: float = 3.0,
+        force_relogin: bool = False,
+    ) -> Any:
+        gid = game_id.strip().lower()
+        clean_base = public_base_url.strip().rstrip("/")
+        if not clean_base:
+            return (
+                "❌ 未配置对外 HTTPS 反代地址（CGMPublicUrl），为保障账号安全拒绝回退明文 HTTP。\n"
+                "请管理员在插件配置或「云游戏管理控制台」中填写 HTTPS 反代地址（如 https://bot.example.com）。"
+            )
+
+        sched = self.schedules.get(gid)
+        game_label = sched.display_name
+        meta = DEFAULT_GAME_METADATA.get(gid) or {}
+        login_modes = list(meta.get("login_modes") or ["phone_sms", "captcha"])
+
+        existing = (
+            self.bindings.resolve_account(gid, user_id, requested_alias)
+            if (requested_alias and requested_alias.strip())
+            else None
+        )
+        alias, account_tag = self.bindings.allocate_alias_and_tag(
+            gid,
+            user_id,
+            requested_alias,
+            force_new_tag=force_relogin,
+        )
+        if existing is None and requested_alias is None and force_relogin:
+            existing = self.bindings.get_active_account(gid, user_id)
+
+        allow_reuse_saved = (
+            (not force_relogin)
+            and (existing is not None)
+            and existing.session_valid
+            and existing.account_tag == account_tag
+        )
+
+        # Submit exclusive login_session into CloudGameManager global queue
+        try:
+            enq = await client.submit_task(
+                game_id=gid,
+                kind="login_session",
+                account_tag=account_tag,
+                payload={"alias": alias},
+                source="cloudgameuid",
+                requester={"user_id": str(user_id), "alias": alias},
+                priority=10,
+                timeout_sec=int(login_ttl) + 60,
+            )
+        except CGMClientError as exc:
+            return f"❌ 向 CloudGameManager 提交 [{game_label}] 登录会话失败：{exc.message}"
+
+        task_obj = enq.get("task") if isinstance(enq.get("task"), dict) else {}
+        cgm_task_id = str(task_obj.get("task_id") or "").strip()
+        if not cgm_task_id:
+            return f"❌ CloudGameManager 未返回有效的登录任务 ID（{game_label}）。"
+
+        # Wait briefly (up to 12s) for queue to transition to running; if queued behind another task, monitor in background
+        ready_task, is_running_now = await self._wait_until_running(client, cgm_task_id, max_wait=12.0)
+        if ready_task and str(ready_task.get("status") or "") in _TERMINAL_QUEUE_STATES:
+            err = str(ready_task.get("error") or "任务提前结束")
+            return f"❌ [{game_label}] 登录会话启动失败：{err}"
+
+        tracked = TrackedCGMTask(
+            cgm_task_id=cgm_task_id,
+            game_id=gid,
+            game_label=game_label,
+            kind="login_session",
+            user_id=str(user_id),
+            alias=alias,
+            account_tag=account_tag,
+            send=send,
+            cmd_prefix=cmd_prefix,
+        )
+        async with self._lock:
+            self._tracked[cgm_task_id] = tracked
+
+        if is_running_now:
+            immediate_payload = await self._prepare_and_start_login_session(
+                client=client,
+                tracked=tracked,
+                clean_base=clean_base,
+                login_modes=login_modes,
+                login_ttl=login_ttl,
+                is_group=is_group,
+                require_chat_confirm=require_chat_confirm,
+                use_qr=use_qr,
+                bot_id=bot_id,
+                temp_dir=temp_dir,
+                poll_interval=poll_interval,
+                allow_reuse_saved=allow_reuse_saved,
+                was_queued=False,
+            )
+            return immediate_payload
+
+        pos = int(enq.get("position") or 1)
+        tracked.bg_task = asyncio.create_task(
+            self._wait_and_run_queued_login(
+                client=client,
+                tracked=tracked,
+                clean_base=clean_base,
+                login_modes=login_modes,
+                login_ttl=login_ttl,
+                is_group=is_group,
+                require_chat_confirm=require_chat_confirm,
+                use_qr=use_qr,
+                bot_id=bot_id,
+                temp_dir=temp_dir,
+                poll_interval=poll_interval,
+                allow_reuse_saved=allow_reuse_saved,
+            )
+        )
+        return (
+            f"⏳ CloudGameManager 共享队列正忙，你的 [{game_label}] 网页登录（{alias}）"
+            f"已加入优先排队（当前第 {pos} 位，任务 #{cgm_task_id}），轮到时将自动发送一次性登录链接。"
+        )
+
+    async def _wait_until_running(
+        self,
+        client: CloudGameManagerClient,
+        task_id: str,
+        *,
+        max_wait: float,
+    ) -> tuple[dict[str, Any] | None, bool]:
+        deadline = time.monotonic() + max_wait
+        last: dict[str, Any] | None = None
+        while time.monotonic() < deadline:
+            try:
+                last = await client.get_task(task_id)
+            except CGMClientError:
+                return last, False
+            st = str(last.get("status") or "")
+            if st == "running":
+                return last, True
+            if st in _TERMINAL_QUEUE_STATES:
+                return last, False
+            await asyncio.sleep(0.5)
+        return last, False
+
+    async def _wait_and_run_queued_login(
+        self,
+        *,
+        client: CloudGameManagerClient,
+        tracked: TrackedCGMTask,
+        clean_base: str,
+        login_modes: list[str],
+        login_ttl: float,
+        is_group: bool,
+        require_chat_confirm: bool,
+        use_qr: bool,
+        bot_id: str,
+        temp_dir: Path | None,
+        poll_interval: float,
+        allow_reuse_saved: bool,
+    ) -> None:
+        try:
+            while True:
+                await asyncio.sleep(2.0)
+                try:
+                    task = await client.get_task(tracked.cgm_task_id)
+                except CGMClientError as exc:
+                    await send_at_user(
+                        tracked.send,
+                        tracked.user_id,
+                        f"❌ 查询 [{tracked.game_label}] 登录排队状态失败：{exc.message}",
+                        logger_tag=tracked.game_label,
+                    )
+                    return
+                st = str(task.get("status") or "")
+                if st == "running":
+                    payload = await self._prepare_and_start_login_session(
+                        client=client,
+                        tracked=tracked,
+                        clean_base=clean_base,
+                        login_modes=login_modes,
+                        login_ttl=login_ttl,
+                        is_group=is_group,
+                        require_chat_confirm=require_chat_confirm,
+                        use_qr=use_qr,
+                        bot_id=bot_id,
+                        temp_dir=temp_dir,
+                        poll_interval=poll_interval,
+                        allow_reuse_saved=allow_reuse_saved,
+                        was_queued=True,
+                    )
+                    if payload is not None:
+                        await safe_send(tracked.send, payload, logger_tag=tracked.game_label)
+                    return
+                if st in _TERMINAL_QUEUE_STATES:
+                    reason = str(task.get("error") or st)
+                    await send_at_user(
+                        tracked.send,
+                        tracked.user_id,
+                        f"⚠️ [{tracked.game_label}] 排队的登录会话已结束（{reason}）。",
+                        logger_tag=tracked.game_label,
+                    )
+                    return
+        except asyncio.CancelledError:
+            raise
+        finally:
+            if tracked.bg_task is asyncio.current_task():
+                async with self._lock:
+                    self._tracked.pop(tracked.cgm_task_id, None)
+
+    async def _prepare_and_start_login_session(
+        self,
+        *,
+        client: CloudGameManagerClient,
+        tracked: TrackedCGMTask,
+        clean_base: str,
+        login_modes: list[str],
+        login_ttl: float,
+        is_group: bool,
+        require_chat_confirm: bool,
+        use_qr: bool,
+        bot_id: str,
+        temp_dir: Path | None,
+        poll_interval: float,
+        allow_reuse_saved: bool,
+        was_queued: bool,
+    ) -> Any:
+        gid = tracked.game_id
+        try:
+            await client.cloudgame_start(gid, account_tag=tracked.account_tag, purpose="login")
+            st_resp = await client.login_status(gid)
+        except CGMMaintenanceError as err:
+            with suppress(CGMClientError):
+                await client.cancel_task(tracked.cgm_task_id, reason="maintenance")
+            async with self._lock:
+                self._tracked.pop(tracked.cgm_task_id, None)
+            return f"🚧 [{tracked.game_label}] 服务器维护中，无法登录：{err.detail}"
+        except CGMClientError as err:
+            with suppress(CGMClientError):
+                await client.cancel_task(tracked.cgm_task_id, reason="start_failed")
+            async with self._lock:
+                self._tracked.pop(tracked.cgm_task_id, None)
+            return f"❌ 启动 [{tracked.game_label}] 云游戏登录环境失败：{err.message}"
+
+        st_data = st_resp.get("data") if isinstance(st_resp.get("data"), dict) else {}
+        initial_logged_in = bool(st_data.get("logged_in", False))
+        initial_quota = st_data.get("cloud_quota") if isinstance(st_data.get("cloud_quota"), dict) else None
+
+        if allow_reuse_saved and initial_logged_in:
+            await self._bind_account_with_tag_migration(
+                gid,
+                tracked.user_id,
+                tracked.alias,
+                tracked.account_tag,
+                set_active=True,
+                session_valid=True,
+            )
+            if initial_quota and initial_quota.get("checked"):
+                self.bindings.update_cloud_quota(
+                    gid,
+                    tracked.user_id,
+                    tracked.account_tag,
+                    initial_quota,
+                )
+            with suppress(CGMClientError):
+                await client.complete_login_session(tracked.cgm_task_id, result={"reused": True})
+            async with self._lock:
+                self._tracked.pop(tracked.cgm_task_id, None)
+            msg = (
+                f"✅ 检测到 [{tracked.game_label}] 账号【{tracked.alias}】已有有效登录态！\n"
+                f"已绑定并设为当前账号，可直接发送 {tracked.cmd_prefix}运行 或 {tracked.cmd_prefix}任务配置。\n"
+                f"如需换号重登，请发送 {tracked.cmd_prefix}重新登录 {tracked.alias}。"
+            )
+            if was_queued:
+                await send_at_user(tracked.send, tracked.user_id, msg, logger_tag=tracked.game_label)
+                return None
+            return msg
+
+        if not initial_logged_in and set(login_modes) != {"wanmei_sms"}:
+            with suppress(CGMClientError):
+                await client.login_open(
+                    gid,
+                    force=not allow_reuse_saved,
+                    account_tag=tracked.account_tag,
+                )
+
+        login_sess = self.login_store.create(
+            game_id=gid,
+            game_label=tracked.game_label,
+            user_id=tracked.user_id,
+            alias=tracked.alias,
+            account_tag=tracked.account_tag,
+            cgm_task_id=tracked.cgm_task_id,
+            client=client,
+            login_modes=login_modes,
+            ttl_seconds=login_ttl,
+            source_is_group=is_group,
+            require_chat_confirm=require_chat_confirm,
+            initial_logged_in=initial_logged_in,
+        )
+        tracked.login_token = login_sess.token
+        if initial_quota and initial_quota.get("checked"):
+            login_sess.last_cloud_quota = dict(initial_quota)
+
+        login_url = f"{clean_base}{CGM_USER_ROUTE_PREFIX}/login/{login_sess.token}"
+        payload = await build_login_link_message(
+            user_id=tracked.user_id,
+            game_label=tracked.game_label,
+            alias=tracked.alias,
+            login_url=login_url,
+            ttl_seconds=login_ttl,
+            is_group=is_group,
+            require_chat_confirm=require_chat_confirm,
+            use_qr=use_qr,
+            bot_id=bot_id,
+            temp_dir=temp_dir,
+            cmd_prefix="cg",
+        )
+
+        # Spawn background watcher to bind account & release CloudGameManager lease on completion/timeout
+        tracked.bg_task = asyncio.create_task(
+            self._watch_login_session(client, tracked, login_sess, poll_interval=poll_interval)
+        )
+        return payload
+
+    async def _watch_login_session(
+        self,
+        client: CloudGameManagerClient,
+        tracked: TrackedCGMTask,
+        login_sess: UnifiedLoginSession,
+        *,
+        poll_interval: float,
+    ) -> None:
+        try:
+            while True:
+                await asyncio.sleep(max(1.5, poll_interval))
+                if login_sess.done:
+                    await self._finalize_login_success(client, tracked, login_sess)
+                    return
+                if login_sess.maintenance_detail:
+                    await self._finalize_login_abort(
+                        client,
+                        tracked,
+                        login_sess,
+                        f"🚧 [{tracked.game_label}] 服务器维护中（{login_sess.maintenance_detail}），本次登录已取消。",
+                    )
+                    return
+                if login_sess.is_expired:
+                    await self._finalize_login_abort(
+                        client,
+                        tracked,
+                        login_sess,
+                        f"⏰ [{tracked.game_label}] 账号【{tracked.alias}】网页登录链接已超时失效，已释放云游戏浏览器。",
+                    )
+                    return
+                # Check if CloudGameManager cancelled/timed out the login_session externally
+                try:
+                    task = await client.get_task(tracked.cgm_task_id)
+                except CGMClientError:
+                    continue
+                st = str(task.get("status") or "")
+                if st in _TERMINAL_QUEUE_STATES:
+                    self.login_store.revoke(login_sess.token)
+                    if not login_sess.done:
+                        reason = str(task.get("error") or st)
+                        await send_at_user(
+                            tracked.send,
+                            tracked.user_id,
+                            f"⚠️ [{tracked.game_label}] 登录会话已中止（{reason}）。",
+                            logger_tag=tracked.game_label,
+                        )
+                    return
+                # Also probe backend login status in case user scanned QR without clicking manual check
+                if not login_sess.pending_chat_confirm and login_sess.pin_verified:
+                    with suppress(CGMClientError):
+                        resp = await client.login_status(tracked.game_id)
+                        data = resp.get("data") if isinstance(resp.get("data"), dict) else {}
+                        raw_quota = data.get("cloud_quota")
+                        if isinstance(raw_quota, dict) and raw_quota.get("checked"):
+                            login_sess.last_cloud_quota = dict(raw_quota)
+                            self.bindings.update_cloud_quota(
+                                tracked.game_id,
+                                tracked.user_id,
+                                tracked.account_tag,
+                                raw_quota,
+                            )
+                        has_logged_in = "logged_in" in data
+                        logged_in = bool(data.get("logged_in", False))
+                        if has_logged_in and not logged_in:
+                            login_sess.saw_not_logged_in = True
+                        elif logged_in and login_sess.saw_not_logged_in:
+                            if login_sess.require_chat_confirm:
+                                self.login_store.mark_pending_chat_confirm(login_sess.token)
+                            else:
+                                self.login_store.mark_done(login_sess.token)
+                                await self._finalize_login_success(client, tracked, login_sess)
+                                return
+        except asyncio.CancelledError:
+            raise
+        finally:
+            if tracked.login_token:
+                self.login_store.revoke(tracked.login_token)
+            async with self._lock:
+                self._tracked.pop(tracked.cgm_task_id, None)
+
+    async def _finalize_login_success(
+        self,
+        client: CloudGameManagerClient,
+        tracked: TrackedCGMTask,
+        login_sess: UnifiedLoginSession,
+    ) -> None:
+        self.login_store.mark_done(login_sess.token)
+        await self._bind_account_with_tag_migration(
+            tracked.game_id,
+            tracked.user_id,
+            tracked.alias,
+            tracked.account_tag,
+            set_active=True,
+            session_valid=True,
+        )
+        if login_sess.last_cloud_quota.get("checked"):
+            self.bindings.update_cloud_quota(
+                tracked.game_id,
+                tracked.user_id,
+                tracked.account_tag,
+                login_sess.last_cloud_quota,
+            )
+        with suppress(CGMClientError):
+            await client.complete_login_session(
+                tracked.cgm_task_id,
+                result={"user_id": tracked.user_id, "alias": tracked.alias},
+            )
+        elapsed = format_duration(time.monotonic() - tracked.started_at)
+        await send_at_user(
+            tracked.send,
+            tracked.user_id,
+            f"✅ [{tracked.game_label}] 账号【{tracked.alias}】网页登录成功并已绑定！（耗时 {elapsed}）\n"
+            f"接下来可发送 {tracked.cmd_prefix}任务配置 自定义你的专属每日任务，或发送 {tracked.cmd_prefix}运行 立即执行。",
+            logger_tag=tracked.game_label,
+        )
+
+    async def _finalize_login_abort(
+        self,
+        client: CloudGameManagerClient,
+        tracked: TrackedCGMTask,
+        login_sess: UnifiedLoginSession,
+        message: str,
+    ) -> None:
+        self.login_store.revoke(login_sess.token)
+        with suppress(CGMClientError):
+            await client.cancel_task(tracked.cgm_task_id, reason="login_aborted_or_expired")
+        await send_at_user(tracked.send, tracked.user_id, message, logger_tag=tracked.game_label)
+
+    async def confirm_group_login(self, user_id: str, code: str) -> str:
+        """Complete a group login waiting on the optional 4-digit confirmation code."""
+        sess = self.login_store.verify_chat_confirm_code(user_id, code)
+        if sess is None:
+            pending = self.login_store.find_pending_confirm_for_user(user_id)
+            if pending is None:
+                return "ℹ️ 当前没有待确认的群聊登录会话。"
+            return "❌ 确认码不正确，请核对浏览器页面显示的 4 位确认码后重试。"
+
+        await self._bind_account_with_tag_migration(
+            sess.game_id,
+            sess.user_id,
+            sess.alias,
+            sess.account_tag,
+            set_active=True,
+            session_valid=True,
+        )
+        if sess.last_cloud_quota.get("checked"):
+            self.bindings.update_cloud_quota(
+                sess.game_id,
+                sess.user_id,
+                sess.account_tag,
+                sess.last_cloud_quota,
+            )
+        with suppress(CGMClientError):
+            await sess.client.complete_login_session(
+                sess.cgm_task_id,
+                result={"user_id": sess.user_id, "alias": sess.alias, "chat_confirmed": True},
+            )
+        return f"✅ 群聊二次确认通过！[{sess.game_label}] 账号【{sess.alias}】已成功绑定并保存。"
+
+    # ── Task Execution & Auto-Daily Queueing ──
+
+    async def start_task(
+        self,
+        client: CloudGameManagerClient,
+        *,
+        game_id: str,
+        user_id: str,
+        selector: str | None,
+        send: SendFunc,
+        cmd_prefix: str,
+        poll_interval: float,
+        single_task_name: str | None = None,
+    ) -> str:
+        gid = game_id.strip().lower()
+        sched = self.schedules.get(gid)
+        account = self.bindings.resolve_account(gid, user_id, selector)
+        if account is None:
+            return f"❌ 你还没有绑定 [{sched.display_name}] 账号，请先发送 {cmd_prefix}登录。"
+        if not account.session_valid:
+            return (
+                f"⚠️ 账号【{account.alias}】的 [{sched.display_name}] 登录态已失效，"
+                f"请先发送 {cmd_prefix}重新登录 {account.alias}。"
+            )
+
+        catalog_tasks: Any = None
+        if single_task_name:
+            raw_single = single_task_name.strip()
+            local_resolved = self.resolve_single_task_key(gid, raw_single, account=account)
+            known_local = (
+                local_resolved != raw_single
+                or raw_single in (PERSONAL_TASK_WHITELIST.get(gid) or ())
+                or raw_single in (account.task_configs or {})
+            )
+            if not known_local and hasattr(client, "list_game_tasks"):
+                with suppress(CGMClientError, Exception):
+                    catalog_tasks = await client.list_game_tasks(gid, auto_wake=False)
+
+        kind, payload, desc = self.build_task_payload(
+            gid,
+            account,
+            default_tasks=sched.default_tasks,
+            single_task_name=single_task_name,
+            catalog_tasks=catalog_tasks,
+        )
+        timeout_sec = sched.task_timeout_seconds
+
+        try:
+            enq = await client.submit_task(
+                game_id=gid,
+                kind=kind,
+                account_tag=account.account_tag,
+                payload=payload,
+                source="cloudgameuid",
+                requester={"user_id": str(user_id), "alias": account.alias},
+                timeout_sec=timeout_sec,
+            )
+        except CGMClientError as exc:
+            return f"❌ 提交 [{sched.display_name}] {desc}失败：{exc.message}"
+
+        task_obj = enq.get("task") if isinstance(enq.get("task"), dict) else {}
+        cgm_task_id = str(task_obj.get("task_id") or "").strip()
+        pos = int(enq.get("position") or 0)
+
+        tasks_label = ", ".join(payload.get("tasks") or ([payload["task"]] if "task" in payload else []))
+        tracked = TrackedCGMTask(
+            cgm_task_id=cgm_task_id,
+            game_id=gid,
+            game_label=sched.display_name,
+            kind=kind,
+            user_id=str(user_id),
+            alias=account.alias,
+            account_tag=account.account_tag,
+            send=send,
+            cmd_prefix=cmd_prefix,
+            is_auto_daily=False,
+            tasks_label=tasks_label or desc,
+        )
+        tracked.bg_task = asyncio.create_task(
+            self._watch_execution_task(client, tracked, poll_interval=poll_interval)
+        )
+        async with self._lock:
+            self._tracked[cgm_task_id] = tracked
+
+        has_user_overrides = bool(filter_allowed_task_configs(gid, account.task_configs))
+        override_note = "（已应用你的个人专属配置）" if has_user_overrides else ""
+        return (
+            f"🚀 已提交 [{sched.display_name}] {desc}{override_note}\n"
+            f"账号：{account.alias} | 任务：{tracked.tasks_label} | 队列号：#{cgm_task_id}"
+            + (f"（排队第 {pos} 位）" if pos > 1 else "")
+            + f"\n开始执行与执行完成时将自动 @ 通知你（单次上限 {format_duration(timeout_sec)}）。"
+        )
+
+    async def enqueue_auto_daily_game(
+        self,
+        client: CloudGameManagerClient,
+        *,
+        game_id: str,
+        cmd_prefix: str,
+        poll_interval: float,
+        send_resolver: QueueSendResolver,
+    ) -> list[str]:
+        gid = game_id.strip().lower()
+        sched = self.schedules.get(gid)
+        queue = self.bindings.list_auto_daily_queue(gid, only_valid_session=True)
+        if not queue:
+            return [f"ℹ️ [{sched.display_name}] 当前没有已开启自动每日且登录态有效的账号。"]
+
+        try:
+            await client.health()
+        except CGMClientError as exc:
+            return [f"❌ [{sched.display_name}] 自动每日入队失败：无法连接 CloudGameManager（{exc.message}）"]
+
+        summaries: list[str] = []
+        timeout_sec = sched.task_timeout_seconds
+        for uid, account in queue:
+            send = await send_resolver(gid, uid, account)
+            kind, payload, desc = self.build_task_payload(
+                gid,
+                account,
+                default_tasks=sched.default_tasks,
+            )
+            try:
+                enq = await client.submit_task(
+                    game_id=gid,
+                    kind=kind,
+                    account_tag=account.account_tag,
+                    payload=payload,
+                    source="scheduler",
+                    requester={"user_id": str(uid), "alias": account.alias, "auto_daily": True},
+                    timeout_sec=timeout_sec,
+                )
+            except CGMClientError as exc:
+                summaries.append(f"❌ {account.alias}({mask_user_id(uid)}): {exc.message}")
+                continue
+
+            task_obj = enq.get("task") if isinstance(enq.get("task"), dict) else {}
+            cgm_task_id = str(task_obj.get("task_id") or "").strip()
+            tracked = TrackedCGMTask(
+                cgm_task_id=cgm_task_id,
+                game_id=gid,
+                game_label=sched.display_name,
+                kind=kind,
+                user_id=str(uid),
+                alias=account.alias,
+                account_tag=account.account_tag,
+                send=send,
+                cmd_prefix=cmd_prefix,
+                is_auto_daily=True,
+                tasks_label=", ".join(payload.get("tasks") or ([payload["task"]] if "task" in payload else [])) or desc,
+            )
+            tracked.bg_task = asyncio.create_task(
+                self._watch_execution_task(client, tracked, poll_interval=poll_interval)
+            )
+            async with self._lock:
+                self._tracked[cgm_task_id] = tracked
+            summaries.append(f"✅ {account.alias} -> #{cgm_task_id}")
+        return summaries
+
+    async def _notify_task_started(
+        self,
+        tracked: TrackedCGMTask,
+        *,
+        cloud_quota: dict[str, Any] | None = None,
+    ) -> None:
+        """Send exactly one @user notice when the task leaves the queue and begins executing."""
+        if tracked.start_notified:
+            return
+        tracked.start_notified = True
+        if tracked.running_since is None:
+            tracked.running_since = time.monotonic()
+        auto_tag = "[自动每日] " if tracked.is_auto_daily else ""
+        lines = [
+            f"▶️ {auto_tag}[{tracked.game_label}] 账号【{tracked.alias}】任务开始执行",
+            f"任务：{tracked.tasks_label} | 队列号：#{tracked.cgm_task_id}",
+        ]
+        quota_line = format_cloud_quota_summary(cloud_quota)
+        if quota_line:
+            lines.append(quota_line)
+        await send_at_user(
+            tracked.send,
+            tracked.user_id,
+            "\n".join(lines),
+            logger_tag=tracked.game_label,
+        )
+
+    def _get_cached_cloud_quota(self, tracked: TrackedCGMTask) -> dict[str, Any] | None:
+        account = self.bindings.resolve_account(
+            tracked.game_id,
+            tracked.user_id,
+            tracked.account_tag,
+        )
+        if account is not None and account.last_cloud_quota.get("checked"):
+            return dict(account.last_cloud_quota)
+        return None
+
+    async def _watch_execution_task(
+        self,
+        client: CloudGameManagerClient,
+        tracked: TrackedCGMTask,
+        *,
+        poll_interval: float,
+        quota_grace_seconds: float | None = None,
+    ) -> None:
+        consecutive_errors = 0
+        grace_sec = self.quota_grace_seconds if quota_grace_seconds is None else max(0.0, float(quota_grace_seconds))
+        try:
+            while True:
+                await asyncio.sleep(max(2.0, poll_interval))
+                try:
+                    task = await client.get_task(tracked.cgm_task_id)
+                    consecutive_errors = 0
+                except CGMClientError as exc:
+                    consecutive_errors += 1
+                    logger.warning(f"[CloudGameManager] 轮询任务 #{tracked.cgm_task_id} 失败({consecutive_errors}): {exc.message}")
+                    if consecutive_errors >= 10:
+                        await send_at_user(
+                            tracked.send,
+                            tracked.user_id,
+                            f"❌ [{tracked.game_label}] 账号【{tracked.alias}】任务 #{tracked.cgm_task_id} 连续轮询失联：{exc.message}",
+                            logger_tag=tracked.game_label,
+                        )
+                        return
+                    continue
+
+                st = str(task.get("status") or "")
+                live_quota = _extract_cloud_quota(task)
+                has_checked_live = bool(live_quota and live_quota.get("checked"))
+                if has_checked_live and live_quota is not None:
+                    self.bindings.update_cloud_quota(
+                        tracked.game_id,
+                        tracked.user_id,
+                        tracked.account_tag,
+                        live_quota,
+                    )
+
+                if st in _EXECUTING_QUEUE_STATES:
+                    if tracked.running_since is None:
+                        tracked.running_since = time.monotonic()
+                    if not tracked.start_notified:
+                        if has_checked_live and live_quota is not None:
+                            if live_quota.get("exhausted") is True and (time.monotonic() - tracked.running_since) < grace_sec:
+                                continue
+                            await self._notify_task_started(tracked, cloud_quota=live_quota)
+                        elif (time.monotonic() - tracked.running_since) >= grace_sec:
+                            await self._notify_task_started(
+                                tracked,
+                                cloud_quota=self._get_cached_cloud_quota(tracked),
+                            )
+                    continue
+                if st not in _TERMINAL_QUEUE_STATES:
+                    continue
+
+                is_no_playtime = st == "failed" and _is_no_playtime_result(task)
+                if tracked.running_since is not None and not tracked.start_notified and not is_no_playtime:
+                    start_quota = live_quota if has_checked_live else self._get_cached_cloud_quota(tracked)
+                    await self._notify_task_started(tracked, cloud_quota=start_quota)
+
+                elapsed_sec = compute_task_elapsed(task, tracked)
+                elapsed = format_duration(elapsed_sec) if elapsed_sec is not None else "未知"
+                auto_tag = "[自动每日] " if tracked.is_auto_daily else ""
+                if st == "completed":
+                    msg = f"✅ {auto_tag}[{tracked.game_label}] 账号【{tracked.alias}】任务执行完成！（耗时 {elapsed}）"
+                    warning = _extract_completion_warning(task)
+                    if warning:
+                        msg += f"\n⚠️ 部分非致命步骤提示：{warning}"
+                elif st == "timeout":
+                    msg = (
+                        f"⏰ {auto_tag}[{tracked.game_label}] 账号【{tracked.alias}】执行超时已自动中止"
+                        f"（耗时 {elapsed}）：{task.get('error') or '达到超时上限'}"
+                    )
+                elif st == "cancelled":
+                    msg = (
+                        f"⏹️ {auto_tag}[{tracked.game_label}] 账号【{tracked.alias}】任务已取消"
+                        f"（{task.get('error') or '已中止'}）。"
+                    )
+                elif is_no_playtime:
+                    msg = (
+                        f"⏹️ {auto_tag}[{tracked.game_label}] 账号【{tracked.alias}】已自动停止："
+                        "当前无畅玩卡且无可用游戏时长，请补充时长后再试。"
+                    )
+                    quota_line = format_cloud_quota_summary(live_quota)
+                    if quota_line:
+                        msg += f"\n{quota_line}"
+                elif _is_login_required_result(task):
+                    self.bindings.set_session_valid(
+                        tracked.game_id,
+                        tracked.user_id,
+                        tracked.account_tag,
+                        False,
+                    )
+                    msg = (
+                        f"🔐 {auto_tag}[{tracked.game_label}] 账号【{tracked.alias}】登录态已过期，"
+                        f"请发送 {tracked.cmd_prefix}重新登录 {tracked.alias} 重新登录。"
+                    )
+                else:
+                    msg = (
+                        f"❌ {auto_tag}[{tracked.game_label}] 账号【{tracked.alias}】执行失败"
+                        f"（耗时 {elapsed}）：{task.get('error') or '未知错误'}"
+                    )
+                await send_at_user(tracked.send, tracked.user_id, msg, logger_tag=tracked.game_label)
+                return
+        except asyncio.CancelledError:
+            raise
+        finally:
+            async with self._lock:
+                self._tracked.pop(tracked.cgm_task_id, None)
+
+    async def format_queue_text(
+        self,
+        client: CloudGameManagerClient,
+        *,
+        cmd_prefix: str = "cg",
+        viewer_user_id: str | None = None,
+        is_owner: bool = False,
+    ) -> str:
+        try:
+            snap = await client.get_queue_snapshot(history_limit=5)
+        except CGMClientError as exc:
+            return f"❌ 无法获取 CloudGameManager 队列状态：{exc.message}"
+
+        def _fmt_item(t: dict[str, Any]) -> str:
+            req = t.get("requester") if isinstance(t.get("requester"), dict) else {}
+            uid = str(req.get("user_id") or "")
+            alias = str(req.get("alias") or t.get("account_tag") or "")
+            gid = str(t.get("game_id") or "")
+            label = self.schedules.get(gid).display_name if gid else gid
+            kind_label = {"login_session": "网页登录", "single_task": "单任务", "run_tasks": "每日任务"}.get(
+                str(t.get("kind") or ""), str(t.get("kind") or "")
+            )
+            qq_part = ""
+            if uid:
+                shown = uid if (is_owner or (viewer_user_id and str(viewer_user_id) == uid)) else mask_user_id(uid)
+                qq_part = f" | QQ {shown}"
+            return f"#{t.get('task_id')} [{label}] {kind_label} | 账号：{alias}{qq_part}"
+
+        has_dual = (
+            "login_current" in snap
+            or "login_waiting" in snap
+            or (isinstance(snap.get("queues"), dict) and "login" in snap["queues"])
+        )
+        login_cur = snap.get("login_current")
+        login_waiting = snap.get("login_waiting") if isinstance(snap.get("login_waiting"), list) else []
+        if not login_cur and isinstance(snap.get("queues"), dict):
+            login_q = snap["queues"].get("login")
+            if isinstance(login_q, dict):
+                login_cur = login_q.get("current")
+                if not login_waiting and isinstance(login_q.get("waiting"), list):
+                    login_waiting = login_q["waiting"]
+
+        lines = ["🎮 CloudGameManager 全局共享队列状态"]
+        cur = snap.get("current")
+        waiting = snap.get("waiting") if isinstance(snap.get("waiting"), list) else []
+
+        if has_dual:
+            lines.append("── 📋 任务队列 ──")
+        if isinstance(cur, dict):
+            lines.append(f"▶️ 正在执行：{_fmt_item(cur)} ({cur.get('status')})")
+        else:
+            lines.append("🟢 任务队列：空闲（无运行中任务）" if has_dual else "🟢 当前状态：空闲（无运行中任务）")
+
+        if waiting:
+            lines.append(f"📋 等待任务（共 {len(waiting)} 项）：")
+            for idx, item in enumerate(waiting, start=1):
+                if isinstance(item, dict):
+                    lines.append(f"{idx}. {_fmt_item(item)}")
+        else:
+            lines.append("📋 等待任务：空" if has_dual else "📋 等待队列：空")
+
+        if has_dual:
+            lines.append("── 🔐 登录队列（独立共享浏览器） ──")
+            if isinstance(login_cur, dict):
+                lines.append(f"🔑 正在登录：{_fmt_item(login_cur)} ({login_cur.get('status')})")
+            else:
+                lines.append("🟢 登录队列：空闲")
+            if login_waiting:
+                lines.append(f"⏳ 等待登录（共 {len(login_waiting)} 项）：")
+                for idx, item in enumerate(login_waiting, start=1):
+                    if isinstance(item, dict):
+                        lines.append(f"{idx}. {_fmt_item(item)}")
+            else:
+                lines.append("⏳ 等待登录：空")
+
+        if waiting or login_waiting:
+            lines.append(f"💡 发送 {cmd_prefix}取消[序号/#ID] 可取消排队，主人发送 {cmd_prefix}强停 / {cmd_prefix}强停全部 可中断当前任务。")
+        return "\n".join(lines)
+
+    async def stop_current(
+        self,
+        client: CloudGameManagerClient,
+        *,
+        user_id: str,
+        user_pm: int | None,
+        game_id: str | None = None,
+    ) -> str:
+        owner = is_bot_owner(user_pm)
+        try:
+            snap = await client.get_queue_snapshot(history_limit=0)
+        except CGMClientError as exc:
+            return f"❌ 无法获取队列状态：{exc.message}"
+
+        candidates: list[tuple[str, dict[str, Any]]] = []
+        if isinstance(snap.get("current"), dict):
+            candidates.append(("task", snap["current"]))
+        if isinstance(snap.get("login_current"), dict):
+            candidates.append(("login", snap["login_current"]))
+        if not candidates:
+            return "ℹ️ 当前 CloudGameManager 队列中没有正在执行的任务。"
+
+        # Prefer matching game_id & caller ownership across task and login pools
+        uid_str = str(user_id)
+        chosen: tuple[str, dict[str, Any]] | None = None
+        for pool, item in candidates:
+            if game_id and str(item.get("game_id") or "").lower() != game_id.lower():
+                continue
+            req = item.get("requester") if isinstance(item.get("requester"), dict) else {}
+            if str(req.get("user_id") or "") == uid_str:
+                chosen = (pool, item)
+                break
+        if chosen is None and owner:
+            for pool, item in candidates:
+                if game_id and str(item.get("game_id") or "").lower() != game_id.lower():
+                    continue
+                chosen = (pool, item)
+                break
+
+        if chosen is None:
+            if game_id and all(str(it.get("game_id") or "").lower() != game_id.lower() for _, it in candidates):
+                running_games = " / ".join(str(it.get("game_id") or "") for _, it in candidates)
+                return f"ℹ️ 当前运行的是 [{running_games}]，非当前游戏，未予停止。跨游戏强停请使用 cg强停。"
+            return "⏳ 当前正在执行其他用户的云游戏任务，仅本人或 Bot 主人可停止。"
+
+        pool, cur = chosen
+        try:
+            await client.stop_current_queue_task(pool=pool)
+        except CGMClientError as exc:
+            return f"❌ 停止任务失败：{exc.message}"
+        pool_label = "登录会话" if pool == "login" else "任务"
+        return f"⏹️ 已请求停止{pool_label} #{cur.get('task_id')} [{cur.get('game_id')}]。"
+
+    async def cancel_queued(
+        self,
+        client: CloudGameManagerClient,
+        *,
+        user_id: str,
+        user_pm: int | None,
+        selector: str | None = None,
+        game_id: str | None = None,
+    ) -> str:
+        owner = is_bot_owner(user_pm)
+        try:
+            snap = await client.get_queue_snapshot(history_limit=0)
+        except CGMClientError as exc:
+            return f"❌ 无法获取队列状态：{exc.message}"
+        task_waiting = [w for w in (snap.get("waiting") or []) if isinstance(w, dict)]
+        login_waiting = [w for w in (snap.get("login_waiting") or []) if isinstance(w, dict)]
+        waiting = [*task_waiting, *login_waiting]
+        if not waiting:
+            return "📭 当前等待队列为空。"
+
+        query = (selector or "").strip()
+        targets: list[dict[str, Any]] = []
+        if query:
+            tid_query = query[1:] if query.startswith("#") else query
+            chosen: dict[str, Any] | None = None
+            if query.isdigit() and not query.startswith("#"):
+                idx = int(query) - 1
+                if 0 <= idx < len(waiting):
+                    chosen = waiting[idx]
+            if chosen is None:
+                for item in waiting:
+                    if str(item.get("task_id") or "") == tid_query:
+                        chosen = item
+                        break
+            if chosen is None:
+                return f"❌ 未在等待队列中找到任务「{query}」。"
+            if game_id and str(chosen.get("game_id") or "").lower() != game_id.lower():
+                return f"❌ 任务 #{chosen.get('task_id')} 不属于 {game_id}。"
+            req = chosen.get("requester") if isinstance(chosen.get("requester"), dict) else {}
+            if str(req.get("user_id") or "") != str(user_id) and not owner:
+                return "❌ 仅允许取消自己的排队任务，或由 Bot 主人取消。"
+            targets.append(chosen)
+        else:
+            for item in waiting:
+                req = item.get("requester") if isinstance(item.get("requester"), dict) else {}
+                match_user = str(req.get("user_id") or "") == str(user_id)
+                match_game = (game_id is None) or (str(item.get("game_id") or "").lower() == game_id.lower())
+                if match_user and match_game:
+                    targets.append(item)
+
+        if not targets:
+            return "📭 等待队列中没有属于你的任务。"
+
+        cancelled_ids: list[str] = []
+        for item in targets:
+            tid = str(item.get("task_id") or "")
+            if tid:
+                with suppress(CGMClientError):
+                    await client.cancel_task(tid, reason="cancelled by user")
+                    cancelled_ids.append(f"#{tid}")
+        return f"✅ 已取消排队任务：{', '.join(cancelled_ids)}"
+
+    async def clear_queue(
+        self,
+        client: CloudGameManagerClient,
+        *,
+        user_pm: int | None,
+        stop_active: bool = False,
+    ) -> str:
+        if not is_bot_owner(user_pm):
+            return "❌ 仅 Bot 主人可清空共享队列。"
+        parts: list[str] = []
+        try:
+            res = await client.clear_waiting_queue(pool="all")
+            cleared = int(res.get("cleared") or 0)
+            parts.append(f"🧹 已清空任务与登录等待队列中共 {cleared} 个任务。")
+            if stop_active:
+                await client.stop_current_queue_task(pool="all")
+                parts.append("⚡ 已请求强制中断当前运行中的任务与登录会话。")
+        except CGMClientError as exc:
+            return f"❌ 清空队列失败：{exc.message}"
+        return "\n".join(parts)
+
+    async def shutdown(self) -> None:
+        async with self._lock:
+            tracked = list(self._tracked.values())
+            self._tracked.clear()
+        for item in tracked:
+            if item.login_token:
+                self.login_store.revoke(item.login_token)
+            if item.bg_task is not None and not item.bg_task.done():
+                item.bg_task.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await item.bg_task
