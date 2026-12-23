@@ -462,14 +462,11 @@ import { LOCALES } from './locales/locales.js';
     const selectedMode = sel.value === 'native' ? 'native' : 'browser';
 
     if (pillEl) {
-      if (installed) {
-        pillEl.classList.remove('hidden');
-        pillEl.className = 'pill ' + (savedMode === 'native' ? 'info' : 'muted-pill');
-        pillEl.textContent = savedMode === 'native'
-          ? t('store.transportNativeShort')
-          : t('store.transportBrowserShort');
-      } else {
-        pillEl.classList.add('hidden');
+      const showNative = Boolean(installed && savedMode === 'native');
+      pillEl.classList.toggle('hidden', !showNative);
+      if (showNative) {
+        pillEl.className = 'pill info';
+        pillEl.textContent = t('store.transportNativeShort');
       }
     }
 
@@ -607,7 +604,6 @@ import { LOCALES } from './locales/locales.js';
         }
       };
 
-      const top = createEl('div', 'game-card-top');
       const art = createEl('span', 'game-card-art art-' + gid + (hasLogo ? ' has-logo' : ''));
       if (!hasLogo) art.appendChild(createEl('span', 'game-card-glyph', gameGlyph(spec)));
       const power = document.createElement('button');
@@ -622,21 +618,22 @@ import { LOCALES } from './locales/locales.js';
       const track = createEl('span', 'game-switch-track');
       track.appendChild(createEl('span', 'game-switch-thumb'));
       power.appendChild(track);
-      top.append(art, power);
 
       const text = createEl('div', 'game-card-text');
       text.appendChild(createEl('strong', 'game-card-name', names.zh));
       text.appendChild(createEl('span', 'game-card-en', names.en));
       const badges = createEl('div', 'game-card-badges');
       badges.appendChild(createEl('span', 'pill muted-pill', trigger));
-      badges.appendChild(createEl('span', 'pill ' + st.cls, st.text));
       if (installed && overview && overview.connected) {
         const mode = getGameTransportMode(item);
-        badges.appendChild(createEl('span', 'pill ' + (mode === 'native' ? 'info' : 'muted-pill'),
-          mode === 'native' ? t('store.transportNativeShort') : t('store.transportBrowserShort')));
+        if (mode === 'native') {
+          badges.appendChild(createEl('span', 'pill info', t('store.transportNativeShort')));
+        }
+      } else {
+        badges.appendChild(createEl('span', 'pill ' + st.cls, st.text));
       }
       text.appendChild(badges);
-      card.append(top, text);
+      card.append(art, text, power);
       host.appendChild(card);
     });
   }
@@ -668,13 +665,10 @@ import { LOCALES } from './locales/locales.js';
   function updateStoreButtons(cat) {
     const hasCat = Boolean(cat && overview && overview.connected);
     const installed = Boolean(hasCat && cat.installed);
-    const running = Boolean(installed && cat.process && cat.process.running);
     const busy = Boolean(hasCat && cat.active_job && ['pending', 'running'].includes(cat.active_job.status));
 
     $('installGameBtn').disabled = !hasCat || installed || busy;
     $('updateGameBtn').disabled = !installed || busy;
-    $('startGameBtn').disabled = !installed || running || busy;
-    $('stopGameBtn').disabled = !installed || !running || busy;
     $('restartGameBtn').disabled = !installed || busy;
     $('uninstallGameBtn').disabled = !installed || busy;
   }
@@ -720,8 +714,15 @@ import { LOCALES } from './locales/locales.js';
       $('storeGameTriggerPill').className = 'pill muted-pill';
       $('storeGameTriggerPill').textContent = String((schedule && schedule.trigger) || gid);
     }
-    $('storeGameStatePill').className = 'pill ' + st.cls;
-    $('storeGameStatePill').textContent = st.text;
+    const statePill = $('storeGameStatePill');
+    if (statePill) {
+      const showState = !(cat && cat.installed);
+      statePill.classList.toggle('hidden', !showState);
+      if (showState) {
+        statePill.className = 'pill ' + st.cls;
+        statePill.textContent = st.text;
+      }
+    }
     $('storeGameDesc').textContent = spec.description || '';
     $('storeBranchInput').placeholder = spec.default_branch || 'main';
 
@@ -1798,8 +1799,6 @@ import { LOCALES } from './locales/locales.js';
 
     $('installGameBtn').onclick = () => runGameAction('install');
     $('updateGameBtn').onclick = () => runGameAction('update');
-    $('startGameBtn').onclick = () => runGameAction('start');
-    $('stopGameBtn').onclick = () => runGameAction('stop');
     $('restartGameBtn').onclick = () => runGameAction('restart');
     $('uninstallGameBtn').onclick = () => runGameAction('uninstall');
 

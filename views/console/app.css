@@ -243,8 +243,8 @@ body {
 }
 .game-card {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
   padding: 12px;
   border-radius: 14px;
   border: 1px solid var(--cg-border);
@@ -262,13 +262,8 @@ body {
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
 }
 .game-card:focus-visible { outline: 2px solid var(--cg-primary); outline-offset: 2px; }
-.game-card-top {
-  display: grid;
-  grid-template-columns: 64px 44px;
-  align-items: center;
-  gap: 12px;
-}
 .game-card-art {
+  flex-shrink: 0;
   width: 64px;
   height: 64px;
   border-radius: 12px;
@@ -288,6 +283,8 @@ body {
   padding: 0;
   border: 0;
   background: transparent;
+  flex-shrink: 0;
+  margin-left: auto;
   width: 44px;
   height: 24px;
   display: flex;
@@ -328,6 +325,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
   min-width: 0;
 }
 .game-card-name {

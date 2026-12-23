@@ -3122,7 +3122,7 @@ vm.runInContext(APP_JS, ctx);
   if (sel.value !== 'browser') throw new Error('Expected initial okww transport browser, got ' + sel.value);
   if (!saveBtn.disabled) throw new Error('Save button should be disabled when unchanged');
   if (!warnEl.classList.contains('hidden')) throw new Error('Warning should be hidden in browser mode');
-  if (!pillEl.textContent.includes('浏览器')) throw new Error('Bad initial transport pill: ' + pillEl.textContent);
+  if (!pillEl.classList.contains('hidden')) throw new Error('Browser mode pill should be hidden');
 
   // Switch dropdown to native -> save button enabled + dirty + sidecar unavailable warning shown
   sel.value = 'native';
