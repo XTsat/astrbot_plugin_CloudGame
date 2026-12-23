@@ -54,11 +54,15 @@ Legacy `sra*` / `okww*` commands work when the legacy adapters are enabled; send
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| Global control trigger word (`CGTrigger`) | string | `cg` | Trigger word for global commands; reload the plugin after changing |
-| Help card color theme (`CGHelpTheme`) | string | `红黑` | `红黑` (red-black) or `蓝紫` (blue-purple) |
 | CloudGameManager server URL (`CGMServerUrl`) | string | empty | CloudGameManager HTTP address, e.g. `http://127.0.0.1:15080`; once set it takes over all cloud games |
 | CloudGameManager access token (`CGMAccessToken`) | string | empty | `CGM_ACCESS_TOKEN` Bearer token of CloudGameManager |
 | Public HTTPS reverse-proxy URL (`CGMPublicUrl`) | string | empty | External URL for login / task config links; links are refused when empty |
+| Global control trigger word (`CGTrigger`) | string | `cg` | Trigger word for global commands; reload the plugin after changing |
+
+### Web login &amp; personal config
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
 | Built-in web server host (`CGMWebHost`) | string | `0.0.0.0` | Listen address of the built-in web server; use `127.0.0.1` behind a reverse proxy |
 | Built-in web server port (`CGMWebPort`) | int | `15081` | Listen port of the built-in web server; `0` disables it |
 | One-time login link TTL (seconds) (`CGMLoginTTL`) | int | `300` | Login link lifetime (60–1800 s) |
@@ -66,17 +70,30 @@ Legacy `sra*` / `okww*` commands work when the legacy adapters are enabled; send
 | Require 4-digit group confirmation code (`CGMGroupLoginRequireConfirm`) | bool | `false` | After group login, require `cg确认 <4-digit code>` in the group before binding |
 | Personal task config link TTL (seconds) (`CGMConfigTTL`) | int | `600` | Task config link lifetime (120–3600 s) |
 
+### Help card
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| Help card color theme (`CGHelpTheme`) | string | `红黑` | `红黑` (red-black) or `蓝紫` (blue-purple) |
+| Help card font file path (`CGHelpFontPath`) | string | empty | Empty uses the bundled Source Han Sans SC; or an absolute path to a custom Chinese font file |
+
 ### Advanced
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| Help card font file path (`CGHelpFontPath`) | string | empty | Empty uses the bundled Source Han Sans SC; or an absolute path to a custom Chinese font file |
 | CloudGameManager poll interval (seconds) (`CGMPollInterval`) | float | `5.0` | Polling interval for queue task status |
 | CloudGameManager request timeout (seconds) (`CGMRequestTimeout`) | float | `30.0` | HTTP timeout for CloudGameManager calls |
+
+### Deprecated
+
+The legacy direct SRA / OK-WW adapters are deprecated and only kept for users who have not migrated yet; use CloudGameManager instead.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
 | Enable legacy SRA / OK-WW adapters (deprecated) (`EnableLegacyDirectAdapters`) | bool | `false` | Force-enable the deprecated legacy direct adapters |
 
 <details>
-<summary>[deprecated] Legacy direct SRA (9 items)</summary>
+<summary>Legacy direct SRA (9 items)</summary>
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -93,7 +110,7 @@ Legacy `sra*` / `okww*` commands work when the legacy adapters are enabled; send
 </details>
 
 <details>
-<summary>[deprecated] Legacy direct OK-WW (12 items)</summary>
+<summary>Legacy direct OK-WW (12 items)</summary>
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|

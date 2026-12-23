@@ -2,23 +2,8 @@
   "basic": {
     "type": "object",
     "description": "基础",
+    "hint": "接入 CloudGameManager 与全局指令触发词",
     "items": {
-      "CGTrigger": {
-        "type": "string",
-        "description": "全局队列指令触发词",
-        "hint": "全局云游戏总控指令触发词(默认 cg, 例: cg队列 / cg登录 / cg配置 / cg强停 / cg帮助; 修改后需重载插件生效)",
-        "default": "cg"
-      },
-      "CGHelpTheme": {
-        "type": "string",
-        "description": "帮助图配色主题",
-        "hint": "CloudGameUID 帮助图配色风格，可在红黑（高级简约红黑）与蓝紫（初版深空蓝紫）之间切换，即时生效",
-        "default": "红黑",
-        "options": [
-          "红黑",
-          "蓝紫"
-        ]
-      },
       "CGMServerUrl": {
         "type": "string",
         "description": "CloudGameManager 服务端地址",
@@ -38,6 +23,19 @@
         "hint": "使用网页登录与个人任务配置链接时必填, AstrBot 对外可访问的 HTTPS 地址(如 https://bot.example.com); 留空将拒绝生成外链",
         "default": ""
       },
+      "CGTrigger": {
+        "type": "string",
+        "description": "全局队列指令触发词",
+        "hint": "全局云游戏总控指令触发词(默认 cg, 例: cg队列 / cg登录 / cg配置 / cg强停 / cg帮助; 修改后需重载插件生效)",
+        "default": "cg"
+      }
+    }
+  },
+  "web": {
+    "type": "object",
+    "description": "网页登录与个人配置",
+    "hint": "网页登录与个人每日任务配置页的链接有效期、确认码与内置网页服务",
+    "items": {
       "CGMWebHost": {
         "type": "string",
         "description": "内置用户网页服务监听地址",
@@ -91,17 +89,34 @@
       }
     }
   },
-  "advanced": {
+  "help": {
     "type": "object",
-    "description": "高级",
-    "hint": "通常无需修改",
+    "description": "帮助图",
     "items": {
+      "CGHelpTheme": {
+        "type": "string",
+        "description": "帮助图配色主题",
+        "hint": "CloudGameUID 帮助图配色风格，可在红黑（高级简约红黑）与蓝紫（初版深空蓝紫）之间切换，即时生效",
+        "default": "红黑",
+        "options": [
+          "红黑",
+          "蓝紫"
+        ]
+      },
       "CGHelpFontPath": {
         "type": "string",
         "description": "帮助图字体文件路径",
         "hint": "留空使用内置思源黑体；可填自定义中文字体文件绝对路径（.ttf/.otf）；路径不存在时回落内置字体并记日志",
         "default": ""
-      },
+      }
+    }
+  },
+  "advanced": {
+    "type": "object",
+    "description": "高级",
+    "hint": "通常无需修改",
+    "collapsed": true,
+    "items": {
       "CGMPollInterval": {
         "type": "float",
         "description": "CloudGameManager 任务轮询间隔(秒)",
@@ -123,204 +138,211 @@
           "max": 180.0,
           "step": 0.5
         }
-      },
+      }
+    }
+  },
+  "legacy": {
+    "type": "object",
+    "description": "已废弃",
+    "hint": "旧版直连 SRA / OK-WW 适配器已废弃，仅用于未迁移用户过渡，建议改用 CloudGameManager",
+    "items": {
       "EnableLegacyDirectAdapters": {
         "type": "bool",
         "description": "启用旧版直连 SRA / OK-WW 适配器（已废弃）",
         "hint": "默认关闭。配置 CGMServerUrl 后建议保持关闭以避免 okww 指令冲突；未配置 CGMServerUrl 且保留旧版服务端地址时会自动向下兼容",
         "default": false
-      }
-    }
-  },
-  "legacy_sra": {
-    "type": "object",
-    "description": "[已废弃] 旧版直连 SRA",
-    "hint": "仅用于未迁移用户过渡，建议改用 CloudGameManager + m7a",
-    "collapsed": true,
-    "items": {
-      "SRAServerUrl": {
-        "type": "string",
-        "description": "[已废弃] SRA服务端地址",
-        "hint": "[已废弃，请改用 CloudGameManager + m7a] StarRailAssistant服务端HTTP地址, 例如 http://127.0.0.1:5073",
-        "default": ""
       },
-      "SRAAccessToken": {
-        "type": "string",
-        "description": "[已废弃] SRA访问令牌",
-        "hint": "[已废弃] SRA服务端X-Access-Token鉴权令牌",
-        "default": "",
-        "secret": true
-      },
-      "SRATrigger": {
-        "type": "string",
-        "description": "[已废弃] SRA指令触发词",
-        "hint": "[已废弃] SRA助手指令触发词(默认 sra; 修改后需重载插件生效)",
-        "default": "sra"
-      },
-      "SRATemplateConfig": {
-        "type": "string",
-        "description": "[已废弃] SRA模板配置名",
-        "hint": "[已废弃] 为扫码用户自动创建配置时复制的SRA模板配置名",
-        "default": "Default"
-      },
-      "SRAPollInterval": {
-        "type": "float",
-        "description": "[已废弃] SRA任务轮询间隔(秒)",
-        "hint": "[已废弃] 后台轮询每日任务状态并主动推送结果的间隔秒数",
-        "default": 10.0,
-        "slider": {
-          "min": 2.0,
-          "max": 300.0,
-          "step": 0.5
+      "sra": {
+        "type": "object",
+        "description": "旧版直连 SRA",
+        "hint": "仅用于未迁移用户过渡，建议改用 CloudGameManager + m7a",
+        "collapsed": true,
+        "items": {
+          "SRAServerUrl": {
+            "type": "string",
+            "description": "[已废弃] SRA服务端地址",
+            "hint": "[已废弃，请改用 CloudGameManager + m7a] StarRailAssistant服务端HTTP地址, 例如 http://127.0.0.1:5073",
+            "default": ""
+          },
+          "SRAAccessToken": {
+            "type": "string",
+            "description": "[已废弃] SRA访问令牌",
+            "hint": "[已废弃] SRA服务端X-Access-Token鉴权令牌",
+            "default": "",
+            "secret": true
+          },
+          "SRATrigger": {
+            "type": "string",
+            "description": "[已废弃] SRA指令触发词",
+            "hint": "[已废弃] SRA助手指令触发词(默认 sra; 修改后需重载插件生效)",
+            "default": "sra"
+          },
+          "SRATemplateConfig": {
+            "type": "string",
+            "description": "[已废弃] SRA模板配置名",
+            "hint": "[已废弃] 为扫码用户自动创建配置时复制的SRA模板配置名",
+            "default": "Default"
+          },
+          "SRAPollInterval": {
+            "type": "float",
+            "description": "[已废弃] SRA任务轮询间隔(秒)",
+            "hint": "[已废弃] 后台轮询每日任务状态并主动推送结果的间隔秒数",
+            "default": 10.0,
+            "slider": {
+              "min": 2.0,
+              "max": 300.0,
+              "step": 0.5
+            }
+          },
+          "SRAQrPollInterval": {
+            "type": "float",
+            "description": "[已废弃] SRA扫码轮询间隔(秒)",
+            "hint": "[已废弃] 扫码登录期间轮询二维码与登录状态的间隔秒数",
+            "default": 3.0,
+            "slider": {
+              "min": 1.0,
+              "max": 60.0,
+              "step": 0.5
+            }
+          },
+          "SRARequestTimeout": {
+            "type": "float",
+            "description": "[已废弃] SRA请求超时(秒)",
+            "hint": "[已废弃] 请求SRA服务端HTTP接口的超时秒数",
+            "default": 15.0,
+            "slider": {
+              "min": 3.0,
+              "max": 120.0,
+              "step": 0.5
+            }
+          },
+          "SRATaskTimeoutMinutes": {
+            "type": "int",
+            "description": "[已废弃] SRA每日任务超时时间(分钟)",
+            "hint": "[已废弃] 单个每日/单项任务最长运行分钟数(默认30)",
+            "default": 30,
+            "slider": {
+              "min": 0,
+              "max": 180,
+              "step": 1
+            }
+          },
+          "SRAAutoDailyTime": {
+            "type": "list",
+            "description": "[已废弃] SRA自动每日时间设置",
+            "hint": "[已废弃] 每天按共享队列自动执行SRA每日任务的时间(时,分), 默认每天06:00（格式 [时, 分]，如 [6, 0] 表示 06:00）",
+            "default": [
+              6,
+              0
+            ]
+          }
         }
       },
-      "SRAQrPollInterval": {
-        "type": "float",
-        "description": "[已废弃] SRA扫码轮询间隔(秒)",
-        "hint": "[已废弃] 扫码登录期间轮询二维码与登录状态的间隔秒数",
-        "default": 3.0,
-        "slider": {
-          "min": 1.0,
-          "max": 60.0,
-          "step": 0.5
+      "okww": {
+        "type": "object",
+        "description": "旧版直连 OK-WW",
+        "hint": "仅用于未迁移用户过渡，建议改用 CloudGameManager + okww",
+        "collapsed": true,
+        "items": {
+          "OKWWServerUrl": {
+            "type": "string",
+            "description": "[已废弃] OK-WW服务端地址",
+            "hint": "[已废弃，请改用 CloudGameManager + okww] ok-wuthering-waves Headless服务端HTTP地址, 例如 http://127.0.0.1:5074",
+            "default": ""
+          },
+          "OKWWAccessToken": {
+            "type": "string",
+            "description": "[已废弃] OK-WW访问令牌",
+            "hint": "[已废弃] OK-WW服务端OKWW_ACCESS_TOKEN鉴权令牌(Bearer Token)",
+            "default": "",
+            "secret": true
+          },
+          "OKWWTrigger": {
+            "type": "string",
+            "description": "[已废弃] OK-WW指令触发词",
+            "hint": "[已废弃] OK-WW云游戏助手指令触发词(默认 okww; 修改后需重载插件生效)",
+            "default": "okww"
+          },
+          "OKWWLoginUrl": {
+            "type": "string",
+            "description": "[已废弃] OK-WW网页登录域名",
+            "hint": "[已废弃，请使用 CGMPublicUrl] AstrBot 对外可访问的HTTPS反代地址",
+            "default": ""
+          },
+          "OKWWLoginForward": {
+            "type": "bool",
+            "description": "[已废弃] OK-WW登录使用合并转发",
+            "hint": "[已废弃] 私聊发送网页登录链接时是否采用合并转发消息",
+            "default": true
+          },
+          "OKWWLoginQR": {
+            "type": "bool",
+            "description": "[已废弃] OK-WW登录发送二维码",
+            "hint": "[已废弃] 开启后将网页登录链接渲染为二维码图片发送",
+            "default": false
+          },
+          "OKWWLoginTTL": {
+            "type": "int",
+            "description": "[已废弃] OK-WW网页登录有效期(秒)",
+            "hint": "[已废弃] 一次性网页登录链接的有效秒数(默认300秒, 范围60~1800)",
+            "default": 300,
+            "slider": {
+              "min": 0,
+              "max": 1800,
+              "step": 1
+            }
+          },
+          "OKWWDefaultTasks": {
+            "type": "list",
+            "description": "[已废弃] OK-WW默认每日任务列表",
+            "hint": "[已废弃] 执行 okww运行 或自动每日时默认执行的任务列表(默认 DailyTask)",
+            "default": [
+              "DailyTask"
+            ]
+          },
+          "OKWWPollInterval": {
+            "type": "float",
+            "description": "[已废弃] OK-WW任务轮询间隔(秒)",
+            "hint": "[已废弃] 后台轮询OK-WW任务状态并主动推送结果的间隔秒数",
+            "default": 10.0,
+            "slider": {
+              "min": 2.0,
+              "max": 300.0,
+              "step": 0.5
+            }
+          },
+          "OKWWRequestTimeout": {
+            "type": "float",
+            "description": "[已废弃] OK-WW请求超时(秒)",
+            "hint": "[已废弃] 请求OK-WW服务端HTTP接口的超时秒数(默认30秒)",
+            "default": 30.0,
+            "slider": {
+              "min": 5.0,
+              "max": 180.0,
+              "step": 0.5
+            }
+          },
+          "OKWWTaskTimeoutMinutes": {
+            "type": "int",
+            "description": "[已废弃] OK-WW任务超时时间(分钟)",
+            "hint": "[已废弃] 单个OK-WW任务最长运行分钟数(默认30)",
+            "default": 30,
+            "slider": {
+              "min": 0,
+              "max": 180,
+              "step": 1
+            }
+          },
+          "OKWWAutoDailyTime": {
+            "type": "list",
+            "description": "[已废弃] OK-WW自动每日时间设置",
+            "hint": "[已废弃] 每天按共享队列自动执行OK-WW每日任务的时间(时,分), 默认每天04:30（格式 [时, 分]，如 [6, 0] 表示 06:00）",
+            "default": [
+              4,
+              30
+            ]
+          }
         }
-      },
-      "SRARequestTimeout": {
-        "type": "float",
-        "description": "[已废弃] SRA请求超时(秒)",
-        "hint": "[已废弃] 请求SRA服务端HTTP接口的超时秒数",
-        "default": 15.0,
-        "slider": {
-          "min": 3.0,
-          "max": 120.0,
-          "step": 0.5
-        }
-      },
-      "SRATaskTimeoutMinutes": {
-        "type": "int",
-        "description": "[已废弃] SRA每日任务超时时间(分钟)",
-        "hint": "[已废弃] 单个每日/单项任务最长运行分钟数(默认30)",
-        "default": 30,
-        "slider": {
-          "min": 0,
-          "max": 180,
-          "step": 1
-        }
-      },
-      "SRAAutoDailyTime": {
-        "type": "list",
-        "description": "[已废弃] SRA自动每日时间设置",
-        "hint": "[已废弃] 每天按共享队列自动执行SRA每日任务的时间(时,分), 默认每天06:00（格式 [时, 分]，如 [6, 0] 表示 06:00）",
-        "default": [
-          6,
-          0
-        ]
-      }
-    }
-  },
-  "legacy_okww": {
-    "type": "object",
-    "description": "[已废弃] 旧版直连 OK-WW",
-    "hint": "仅用于未迁移用户过渡，建议改用 CloudGameManager + okww",
-    "collapsed": true,
-    "items": {
-      "OKWWServerUrl": {
-        "type": "string",
-        "description": "[已废弃] OK-WW服务端地址",
-        "hint": "[已废弃，请改用 CloudGameManager + okww] ok-wuthering-waves Headless服务端HTTP地址, 例如 http://127.0.0.1:5074",
-        "default": ""
-      },
-      "OKWWAccessToken": {
-        "type": "string",
-        "description": "[已废弃] OK-WW访问令牌",
-        "hint": "[已废弃] OK-WW服务端OKWW_ACCESS_TOKEN鉴权令牌(Bearer Token)",
-        "default": "",
-        "secret": true
-      },
-      "OKWWTrigger": {
-        "type": "string",
-        "description": "[已废弃] OK-WW指令触发词",
-        "hint": "[已废弃] OK-WW云游戏助手指令触发词(默认 okww; 修改后需重载插件生效)",
-        "default": "okww"
-      },
-      "OKWWLoginUrl": {
-        "type": "string",
-        "description": "[已废弃] OK-WW网页登录域名",
-        "hint": "[已废弃，请使用 CGMPublicUrl] AstrBot 对外可访问的HTTPS反代地址",
-        "default": ""
-      },
-      "OKWWLoginForward": {
-        "type": "bool",
-        "description": "[已废弃] OK-WW登录使用合并转发",
-        "hint": "[已废弃] 私聊发送网页登录链接时是否采用合并转发消息",
-        "default": true
-      },
-      "OKWWLoginQR": {
-        "type": "bool",
-        "description": "[已废弃] OK-WW登录发送二维码",
-        "hint": "[已废弃] 开启后将网页登录链接渲染为二维码图片发送",
-        "default": false
-      },
-      "OKWWLoginTTL": {
-        "type": "int",
-        "description": "[已废弃] OK-WW网页登录有效期(秒)",
-        "hint": "[已废弃] 一次性网页登录链接的有效秒数(默认300秒, 范围60~1800)",
-        "default": 300,
-        "slider": {
-          "min": 0,
-          "max": 1800,
-          "step": 1
-        }
-      },
-      "OKWWDefaultTasks": {
-        "type": "list",
-        "description": "[已废弃] OK-WW默认每日任务列表",
-        "hint": "[已废弃] 执行 okww运行 或自动每日时默认执行的任务列表(默认 DailyTask)",
-        "default": [
-          "DailyTask"
-        ]
-      },
-      "OKWWPollInterval": {
-        "type": "float",
-        "description": "[已废弃] OK-WW任务轮询间隔(秒)",
-        "hint": "[已废弃] 后台轮询OK-WW任务状态并主动推送结果的间隔秒数",
-        "default": 10.0,
-        "slider": {
-          "min": 2.0,
-          "max": 300.0,
-          "step": 0.5
-        }
-      },
-      "OKWWRequestTimeout": {
-        "type": "float",
-        "description": "[已废弃] OK-WW请求超时(秒)",
-        "hint": "[已废弃] 请求OK-WW服务端HTTP接口的超时秒数(默认30秒)",
-        "default": 30.0,
-        "slider": {
-          "min": 5.0,
-          "max": 180.0,
-          "step": 0.5
-        }
-      },
-      "OKWWTaskTimeoutMinutes": {
-        "type": "int",
-        "description": "[已废弃] OK-WW任务超时时间(分钟)",
-        "hint": "[已废弃] 单个OK-WW任务最长运行分钟数(默认30)",
-        "default": 30,
-        "slider": {
-          "min": 0,
-          "max": 180,
-          "step": 1
-        }
-      },
-      "OKWWAutoDailyTime": {
-        "type": "list",
-        "description": "[已废弃] OK-WW自动每日时间设置",
-        "hint": "[已废弃] 每天按共享队列自动执行OK-WW每日任务的时间(时,分), 默认每天04:30（格式 [时, 分]，如 [6, 0] 表示 06:00）",
-        "default": [
-          4,
-          30
-        ]
       }
     }
   }

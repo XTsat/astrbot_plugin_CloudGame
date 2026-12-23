@@ -54,11 +54,15 @@ Bot 主人指 AstrBot 配置中的管理员（`admins_id`）；各游戏的触�
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| 全局队列指令触发词（`CGTrigger`） | string | `cg` | 全局总控指令触发词，修改后需重载插件 |
-| 帮助图配色主题（`CGHelpTheme`） | string | `红黑` | 帮助图配色：`红黑` 或 `蓝紫` |
 | CloudGameManager 服务端地址（`CGMServerUrl`） | string | 空 | CloudGameManager HTTP 地址，如 `http://127.0.0.1:15080`；填写后自动接管全部云游戏 |
 | CloudGameManager 访问令牌（`CGMAccessToken`） | string | 空 | CloudGameManager 的 `CGM_ACCESS_TOKEN` Bearer 令牌 |
 | 对外 HTTPS 反代地址（`CGMPublicUrl`） | string | 空 | 网页登录与个人任务配置链接的对外地址，留空将拒绝生成外链 |
+| 全局队列指令触发词（`CGTrigger`） | string | `cg` | 全局总控指令触发词，修改后需重载插件 |
+
+### 网页登录与个人配置
+
+| 配置项 | 类型 | 默认值 | 说明 |
+|--------|------|--------|------|
 | 内置用户网页服务监听地址（`CGMWebHost`） | string | `0.0.0.0` | 内置网页服务监听地址，反代部署建议填 `127.0.0.1` |
 | 内置用户网页服务监听端口（`CGMWebPort`） | int | `15081` | 内置网页服务端口，`0` 表示关闭 |
 | 一次性网页登录有效期(秒)（`CGMLoginTTL`） | int | `300` | 登录链接有效期（60~1800 秒） |
@@ -66,17 +70,30 @@ Bot 主人指 AstrBot 配置中的管理员（`admins_id`）；各游戏的触�
 | 群聊登录开启4位确认码二次校验（`CGMGroupLoginRequireConfirm`） | bool | `false` | 群聊登录完成后需发送 `cg确认 <4位码>` 才写入绑定 |
 | 个人每日任务配置链接有效期(秒)（`CGMConfigTTL`） | int | `600` | 个人配置链接有效期（120~3600 秒） |
 
+### 帮助图
+
+| 配置项 | 类型 | 默认值 | 说明 |
+|--------|------|--------|------|
+| 帮助图配色主题（`CGHelpTheme`） | string | `红黑` | 帮助图配色：`红黑` 或 `蓝紫` |
+| 帮助图字体文件路径（`CGHelpFontPath`） | string | 空 | 留空使用内置思源黑体；可填自定义中文字体文件绝对路径 |
+
 ### 高级
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| 帮助图字体文件路径（`CGHelpFontPath`） | string | 空 | 留空使用内置思源黑体；可填自定义中文字体文件绝对路径 |
 | CloudGameManager 任务轮询间隔(秒)（`CGMPollInterval`） | float | `5.0` | 后台轮询队列任务状态的间隔 |
 | CloudGameManager 请求超时(秒)（`CGMRequestTimeout`） | float | `30.0` | CloudGameManager HTTP 接口超时 |
+
+### 已废弃
+
+旧版直连 SRA / OK-WW 适配器已废弃，仅用于未迁移用户过渡，建议改用 CloudGameManager。
+
+| 配置项 | 类型 | 默认值 | 说明 |
+|--------|------|--------|------|
 | 启用旧版直连 SRA / OK-WW 适配器（已废弃）（`EnableLegacyDirectAdapters`） | bool | `false` | 强制启用已废弃的旧版直连适配器 |
 
 <details>
-<summary>[已废弃] 旧版直连 SRA（9 项）</summary>
+<summary>旧版直连 SRA（9 项）</summary>
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
@@ -93,7 +110,7 @@ Bot 主人指 AstrBot 配置中的管理员（`admins_id`）；各游戏的触�
 </details>
 
 <details>
-<summary>[已废弃] 旧版直连 OK-WW（12 项）</summary>
+<summary>旧版直连 OK-WW（12 项）</summary>
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|

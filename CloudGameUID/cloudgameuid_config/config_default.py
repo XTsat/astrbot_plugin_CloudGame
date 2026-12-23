@@ -22,31 +22,15 @@ def _dividers(entries: dict[str, tuple[str, str, str]]) -> dict[str, GSC]:
 
 
 CONFIG_DEFAULT: dict[str, GSC] = {
-    # ── CloudGameManager 统一云游戏后端配置（推荐） ──
+    # ── 基础：CloudGameManager 接入 + 全局指令触发词 ──
     **_dividers(
         {
             "CGMDividerMain": (
-                "CloudGameManager 统一云游戏后端配置",
+                "基础",
                 "接入 CloudGameManager 后，请点击插件页右上角「云游戏管理控制台」按钮进行游戏商店安装与分游戏每日时间/超时配置",
-                "CloudGameManager 统一后端",
+                "CloudGameManager 接入",
             ),
         }
-    ),
-    "CGTrigger": GsStrConfig(
-        "全局队列指令触发词",
-        "全局云游戏总控指令触发词(默认 cg, 例: cg队列 / cg登录 / cg配置 / cg强停 / cg帮助; 修改后需重载插件生效)",
-        "cg",
-    ),
-    "CGHelpTheme": GsStrConfig(
-        "帮助图配色主题",
-        "CloudGameUID 帮助图配色风格，可在红黑（高级简约红黑）与蓝紫（初版深空蓝紫）之间切换，即时生效",
-        "红黑",
-        options=["红黑", "蓝紫"],
-    ),
-    "CGHelpFontPath": GsStrConfig(
-        "帮助图字体文件路径",
-        "留空使用内置思源黑体；可填自定义中文字体文件绝对路径（.ttf/.otf）；路径不存在时回落内置字体并记日志",
-        "",
     ),
     "CGMServerUrl": GsStrConfig(
         "CloudGameManager 服务端地址",
@@ -63,6 +47,21 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         "对外 HTTPS 反代地址（网页登录与个人任务配置）",
         "使用网页登录与个人任务配置链接时必填, AstrBot 对外可访问的 HTTPS 地址(如 https://bot.example.com); 留空将拒绝生成外链",
         "",
+    ),
+    "CGTrigger": GsStrConfig(
+        "全局队列指令触发词",
+        "全局云游戏总控指令触发词(默认 cg, 例: cg队列 / cg登录 / cg配置 / cg强停 / cg帮助; 修改后需重载插件生效)",
+        "cg",
+    ),
+    # ── 网页登录与个人配置 ──
+    **_dividers(
+        {
+            "CGMWebDivider": (
+                "网页登录与个人配置",
+                "网页登录与个人每日任务配置页的链接有效期、确认码与内置网页服务",
+                "网页登录与个人配置",
+            ),
+        }
     ),
     "CGMWebHost": GsStrConfig(
         "内置用户网页服务监听地址",
@@ -98,6 +97,37 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         600,
         max_value=3600,
     ),
+    # ── 帮助图 ──
+    **_dividers(
+        {
+            "HelpDivider": (
+                "帮助图",
+                "帮助图配色与字体",
+                "帮助图",
+            ),
+        }
+    ),
+    "CGHelpTheme": GsStrConfig(
+        "帮助图配色主题",
+        "CloudGameUID 帮助图配色风格，可在红黑（高级简约红黑）与蓝紫（初版深空蓝紫）之间切换，即时生效",
+        "红黑",
+        options=["红黑", "蓝紫"],
+    ),
+    "CGHelpFontPath": GsStrConfig(
+        "帮助图字体文件路径",
+        "留空使用内置思源黑体；可填自定义中文字体文件绝对路径（.ttf/.otf）；路径不存在时回落内置字体并记日志",
+        "",
+    ),
+    # ── 高级 ──
+    **_dividers(
+        {
+            "AdvancedDivider": (
+                "高级",
+                "通常无需修改",
+                "高级",
+            ),
+        }
+    ),
     "CGMPollInterval": GsFloatConfig(
         "CloudGameManager 任务轮询间隔(秒)",
         "后台轮询 CloudGameManager 队列任务状态的间隔秒数(默认5秒)",
@@ -112,6 +142,16 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         min_value=5.0,
         max_value=180.0,
     ),
+    # ── 已废弃：旧版直连适配器总开关 + 分服务端配置 ──
+    **_dividers(
+        {
+            "LegacyDivider": (
+                "⚠️ [已废弃] 旧版直连适配器（请迁移至 CloudGameManager）",
+                "旧版直连 SRA / OK-WW 适配器已进入废弃状态，仅保留用于未迁移用户过渡，后续版本将移除",
+                "[已废弃]",
+            ),
+        }
+    ),
     "EnableLegacyDirectAdapters": GsBoolConfig(
         "启用旧版直连 SRA / OK-WW 适配器（已废弃）",
         "默认关闭。配置 CGMServerUrl 后建议保持关闭以避免 okww 指令冲突；未配置 CGMServerUrl 且保留旧版服务端地址时会自动向下兼容",
@@ -122,7 +162,7 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         {
             "LegacySRADivider": (
                 "⚠️ [已废弃] 旧版直连 SRA 配置（请迁移至 CloudGameManager）",
-                "旧版直连 StarRailAssistant 适配器已进入废弃状态，仅保留用于未迁移用户过渡，后续版本将移除",
+                "仅用于未迁移用户过渡，建议改用 CloudGameManager + m7a",
                 "[已废弃] 旧版直连 SRA",
             ),
         }
@@ -185,7 +225,7 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         {
             "LegacyOKWWDivider": (
                 "⚠️ [已废弃] 旧版直连 OK-WW 配置（请迁移至 CloudGameManager）",
-                "旧版直连 OK-WW 适配器已进入废弃状态，配置 CGMServerUrl 后可在「云游戏管理控制台」一键迁移绑定数据",
+                "仅用于未迁移用户过渡，建议改用 CloudGameManager + okww；配置 CGMServerUrl 后可在「云游戏管理控制台」一键迁移绑定数据",
                 "[已废弃] 旧版直连 OK-WW",
             ),
         }

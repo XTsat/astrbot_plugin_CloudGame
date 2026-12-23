@@ -61,6 +61,6 @@ astrbot_plugin_CloudGame/
 ## 配置
 
 - 默认值 / 描述唯一来源：`CloudGameUID/cloudgameuid_config/config_default.py`（`GSC` 子类）。
-- `_conf_schema.json` 由它生成：`basic`（基础）11 项、`advanced`（高级）3 项、`legacy_sra` / `legacy_okww`（已废弃，collapsed）。
+- `_conf_schema.json` 由它生成，按功能分五组：`basic`（基础）4 项、`web`（网页登录与个人配置）6 项、`help`（帮助图）2 项、`advanced`（高级，collapsed）2 项、`legacy`（已废弃）里放旧版总开关 + `sra` / `okww` 两个子组（各 collapsed）。
 - 运行时读取走 `cg_config.cgconfig.get_config(KEY).data`（`compat.config.StringConfig` 在 `AstrBotConfig` 的嵌套分组里按叶子 key 递归查找）；写入走 `cgconfig.set_config(KEY, value)` → `AstrBotConfig.save_config()`。
 - 新增配置项：`config_default.py` → 重新生成 `_conf_schema.json` → README 配置表 → 代码读取，四处同步。
