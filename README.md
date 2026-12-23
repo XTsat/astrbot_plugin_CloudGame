@@ -1,10 +1,17 @@
 <div align="center">
-<img src="logo.png" alt="云游戏统一助手" width="160" />
-<h1>云游戏统一助手</h1>
+<img src="logo.png" alt="云游戏助手" width="160" />
+<h1>云游戏助手</h1>
 <p><strong>对接 CloudGameManager 统一云游戏后端（鸣潮 / 星穹铁道 / 终末地 / 异环 / 原神），提供群聊与私聊安全网页登录、每用户独立每日任务配置网页、全局共享串行队列、自动每日定时任务与内置管理控制台。</strong></p>
 <p><sub>云游戏 &nbsp;&nbsp; 每日任务 &nbsp;&nbsp; 网页登录 &nbsp;&nbsp; 共享队列 &nbsp;&nbsp; 自动化</sub></p>
 <p><strong>中文</strong> &nbsp;/&nbsp; <a href="README_en.md">English</a></p>
 </div>
+
+> [!IMPORTANT]
+> 本插件不能开箱即用，需要先部署并启动 [CloudGameManager](https://github.com/Neroliu/CloudGameManager)（默认监听 `15080`，建议仅监听 `127.0.0.1` 或受控内网并配置高强度 `CGM_ACCESS_TOKEN`），再在插件配置里填好 CloudGameManager 服务端地址（`CGMServerUrl`）与访问令牌（`CGMAccessToken`）。
+> 网页登录与个人任务配置链接还需要把对外 HTTPS 反代地址（`CGMPublicUrl`）指向插件内置用户网页服务（`CGMWebHost` / `CGMWebPort`，默认 `0.0.0.0:15081`，端口设 `0` 关闭），否则不会生成外链。
+
+> [!WARNING]
+> 云游戏自动化可能违反游戏服务条款并存在账号风控 / 封禁风险，使用即表示由用户自行承担全部风险；登录凭证保存在 Bot 部署者自建的 CloudGameManager 服务端，请仅在信任的私人 Bot 上使用。
 
 ## 功能
 
@@ -131,12 +138,4 @@ Bot 主人指 AstrBot 配置中的管理员（`admins_id`）；各游戏的触�
 
 ## 其它
 
-**前置依赖**：需先部署并启动 [CloudGameManager](https://github.com/Neroliu/CloudGameManager)（默认监听 `15080`，建议仅监听 `127.0.0.1` 或受控内网并配置高强度 `CGM_ACCESS_TOKEN`）。
-
-**内置用户网页服务**：群聊登录页与个人任务配置页是匿名访问的外链，由插件进程内的网页服务提供（监听 `CGMWebHost` / `CGMWebPort`，默认 `0.0.0.0:15081`，端口设 `0` 关闭）。把 `CGMPublicUrl` 指向该服务（直接填 `http://<服务器IP>:15081`，或反向代理到 `https://bot.example.com`），否则不会生成外链。页面路径前缀 `/api/cloudgameuid/u`（CloudGameManager）与 `/api/cloudgameuid/okww`（旧版 OK-WW）。
-
-**数据目录**：`AstrBot/data/plugin_data/astrbot_plugin_CloudGame/`（账号绑定、网页密码哈希、每日调度、任务 Schema 缓存、自动每日订阅等），重装插件不会丢失。
-
-**字体**：帮助图使用内置思源黑体 SC（Source Han Sans SC Regular），取自 [XTsat/TTF-Min](https://github.com/XTsat/TTF-Min) 的精简字集，遵循 SIL Open Font License 1.1，许可证见 `assets/fonts/LICENSE.txt`。精简字集不含《通用规范汉字表》之外的生僻字、繁体与日文假名；可用 `CGHelpFontPath` 换用完整字体。
-
-**风险提示**：云游戏自动化可能违反游戏服务条款并存在账号风控 / 封禁风险，使用即表示由用户自行承担全部风险；登录凭证保存在 Bot 部署者自建的 CloudGameManager 服务端，请仅在信任的私人 Bot 上使用。
+**内置用户网页服务**：群聊登录页与个人任务配置页是匿名访问的外链，由插件进程内的网页服务提供，页面路径前缀 `/api/cloudgameuid/u`（CloudGameManager）与 `/api/cloudgameuid/okww`（旧版 OK-WW）；`CGMPublicUrl` 可直接填 `http://<服务器IP>:15081`，或反向代理到 `https://bot.example.com`。

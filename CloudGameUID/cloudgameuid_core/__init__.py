@@ -120,7 +120,7 @@ def parse_cg_command(raw_text: str, trigger: str) -> tuple[bool, str, str]:
 
 def _format_cg_help(cmd: str) -> str:
     lines = [
-        f"🎮 CloudGameUID 云游戏统一助手（全局总控前缀：{cmd} / 云游戏）",
+        f"🎮 CloudGameUID 云游戏助手（全局总控前缀：{cmd} / 云游戏）",
         f"• {cmd}游戏：查看 CloudGameManager 支持的云游戏及安装/调度状态",
         f"• {cmd}登录 <游戏> [别名] / {cmd}重新登录 <游戏> [别名]：获取一次性安全网页登录链接（支持群聊与私聊）",
         f"• {cmd}任务配置 [游戏] / {cmd}配置 [游戏]：获取个人专属每日任务网页配置链接",

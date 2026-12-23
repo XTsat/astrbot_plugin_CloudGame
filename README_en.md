@@ -6,6 +6,13 @@
 <p><a href="README.md">中文</a> &nbsp;/&nbsp; <strong>English</strong></p>
 </div>
 
+> [!IMPORTANT]
+> This plugin does not work out of the box: deploy and start [CloudGameManager](https://github.com/Neroliu/CloudGameManager) first (default port `15080`; bind to `127.0.0.1` or an internal network and set a strong `CGM_ACCESS_TOKEN`), then fill in the CloudGameManager server URL (`CGMServerUrl`) and access token (`CGMAccessToken`) in the plugin config.
+> Web login and personal task config links also need the public HTTPS reverse-proxy URL (`CGMPublicUrl`) to point at the plugin's built-in user web server (`CGMWebHost` / `CGMWebPort`, default `0.0.0.0:15081`, set `0` to disable); otherwise no link is generated.
+
+> [!WARNING]
+> Cloud-gaming automation may violate game terms of service and risks account suspension; use at your own risk. Login credentials are stored on the self-hosted CloudGameManager server — use this only on your own or fully trusted private bots.
+
 ## Features
 
 - **Unified CloudGameManager integration**: tasks and login sessions for Wuthering Waves (`okww`), Honkai: Star Rail (`m7a`), Arknights: Endfield (`okef`), Neverness to Everness (`oknte`) and Genshin BetterGI (`bgi`) all go through one global serial queue.
@@ -131,12 +138,4 @@ The legacy direct SRA / OK-WW adapters are deprecated and only kept for users wh
 
 ## Other
 
-**Prerequisite**: deploy and start [CloudGameManager](https://github.com/Neroliu/CloudGameManager) first (default port `15080`; bind to `127.0.0.1` or an internal network and set a strong `CGM_ACCESS_TOKEN`).
-
-**Built-in web server**: group login pages and personal task configuration pages are anonymous one-time links served by a web server inside the plugin process (`CGMWebHost` / `CGMWebPort`, default `0.0.0.0:15081`, set `0` to disable). Point `CGMPublicUrl` at it (e.g. `http://<server-ip>:15081` or a reverse proxy to `https://bot.example.com`), otherwise no link is generated. Paths: `/api/cloudgameuid/u` (CloudGameManager) and `/api/cloudgameuid/okww` (legacy OK-WW).
-
-**Data directory**: `AstrBot/data/plugin_data/astrbot_plugin_CloudGame/` (account bindings, web PIN hashes, daily schedules, task schema cache, auto-daily subscriptions, …); survives plugin reinstall.
-
-**Font**: the help card uses a bundled Source Han Sans SC (Regular) subset from [XTsat/TTF-Min](https://github.com/XTsat/TTF-Min) under SIL Open Font License 1.1 (see `assets/fonts/LICENSE.txt`). The subset lacks rare characters, traditional Chinese and kana; use `CGHelpFontPath` for a full font.
-
-**Risk notice**: cloud-gaming automation may violate game terms of service and risks account suspension; use at your own risk. Login credentials are stored on the self-hosted CloudGameManager server — use this only on your own or fully trusted private bots.
+**Built-in web server**: group login pages and personal task configuration pages are anonymous one-time links served by a web server inside the plugin process; path prefixes: `/api/cloudgameuid/u` (CloudGameManager) and `/api/cloudgameuid/okww` (legacy OK-WW). Set `CGMPublicUrl` to `http://<server-ip>:15081` or a reverse proxy to `https://bot.example.com`.

@@ -8,7 +8,7 @@
 > 用户说「更新 AGENTS」时：拉取来源模板最新版 → 跑上游 `tools/sync-check.sh <本项目路径>` 拿缺失清单（版本号一致 ≠ 正文齐全，核对同目录 `check-anchors.txt`）→ 与本地逐节比对（**含 `agent-docs/` 各细则页**）→ 合并（保留本项目已回填的插件名、命令前缀、目录结构与项目特有约定）→ 展示 diff 与改动清单，等用户确认后落盘，并把头部「模板版本」改为合并到的版本。**`agent-docs/` 必须整个带走**——缺页 = 那一类规则静默失效。**禁止整文件覆盖**。
 > **版本自检（只在落后时提醒）**：本会话**首次要写文件或准备提交前**做一次（每会话最多一次）——取上游 `https://raw.githubusercontent.com/XTsat/agent-templates/main/templates/astrbot-plugin/AGENTS.md` 头部的「模板版本」行（有 `web_fetch` 用 `web_fetch`，否则 `curl -fsSL --max-time 8 <URL>`），按段比较与本文件的版本行（忽略括号日期）。**只有上游版本比本文件新（major/minor/patch 任一更高）时**，才在本轮回复**末尾**加一句提醒：`astrbot-plugin 模板 vX.Y.Z → 上游 vA.B.C，说「更新 AGENTS」可合并`。**已是最新一律不提**（不得写「已是最新」「已检查更新」之类结论——没提醒 = 无需动作），取不到（离线/无网/404）同样静默跳过。**不得因此中断任务，也不得自动改文件或提交**。**更新提醒里顺带一问（只在这一轮）**：本项目是上游 fork 时（`git remote -v` 有 `upstream` 远端，或 GitHub 上本仓库是 fork），在提醒后加一句：`要不要加上游 fork 版本检测（说「加上游检测」写进本文件；想先看结果就说「查上游」，现在就检测一次）？`。同意后按 [`agent-docs/upstream-fork.md`](agent-docs/upstream-fork.md) 写进本文件——加进去的检测与版本自检同一时机，**每会话一次**，有上游新提交才提醒。
 
-> **本项目回填（`astrbot_plugin_CloudGame`）**：CloudGameUID 的 AstrBot 移植版（display_name 云游戏统一助手，author XTsat）。
+> **本项目回填（`astrbot_plugin_CloudGame`）**：CloudGameUID 的 AstrBot 移植版（display_name 云游戏助手，author XTsat）。
 > - 架构：分层多文件；`main.py` 是 AstrBot 入口（`CloudGameCommandFilter` 唤醒 + `compat.sv` 正则指令注册表 + 生命周期），业务代码在 `CloudGameUID/`，gsuid_core 调用面由 `CloudGameUID/compat/` 兼容层实现。见 [`docs/project.md`](docs/project.md)。
 > - 指令不走 `@filter.command_group`（触发词可配置、无前缀）：`compat.sv` 正则 + 自定义 filter 唤醒；管理类指令用 `is_bot_owner(ev.user_pm)`（AstrBot 管理员）判权，等价 `PermissionType.ADMIN`。
 > - 日志前缀固定 `[CloudGameUID]`（`CloudGameUID/compat/logger.py` 转发 `astrbot.api.logger`）。
@@ -22,7 +22,7 @@
 
 AstrBot 插件是 `Star` 子类 + 装饰器（指令组、事件监听、过滤器）；新建项目优先单文件，复杂再分层。文件清单与目录树见 [`agent-docs/structure.md`](agent-docs/structure.md)。
 
-本项目（`astrbot_plugin_CloudGame`，显示名「云游戏统一助手」）是 CloudGameUID 的 AstrBot 版：对接 CloudGameManager 统一云游戏后端（鸣潮 `okww`、星穹铁道 `m7a`、终末地 `okef`、异环 `oknte`、原神 `bgi`），提供群聊/私聊安全网页登录、每用户每日任务配置网页、全局共享串行队列、自动每日与管理控制台视图。项目目录、模块分层与数据流见 [`docs/project.md`](docs/project.md)；指令清单见第 6 节。
+本项目（`astrbot_plugin_CloudGame`，显示名「云游戏助手」）是 CloudGameUID 的 AstrBot 版：对接 CloudGameManager 统一云游戏后端（鸣潮 `okww`、星穹铁道 `m7a`、终末地 `okef`、异环 `oknte`、原神 `bgi`），提供群聊/私聊安全网页登录、每用户每日任务配置网页、全局共享串行队列、自动每日与管理控制台视图。项目目录、模块分层与数据流见 [`docs/project.md`](docs/project.md)；指令清单见第 6 节。
 
 ## 2. 目录结构与架构
 
