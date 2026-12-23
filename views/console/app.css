@@ -106,6 +106,8 @@ html[data-theme="dark"] {
 
 * { box-sizing: border-box; }
 
+html { scrollbar-gutter: stable; }
+
 body {
   margin: 0;
   background-color: var(--cg-bg);
@@ -115,9 +117,8 @@ body {
 }
 
 .page {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 20px 16px 48px;
+  width: 100%;
+  padding: 20px 24px 48px;
 }
 
 .page-head {

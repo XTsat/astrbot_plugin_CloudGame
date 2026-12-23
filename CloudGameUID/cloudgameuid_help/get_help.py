@@ -12,6 +12,7 @@ from typing import Any
 from ..cloudgameuid_config.cg_config import (
     HELP_THEME_BLUE,
     HELP_THEME_RED,
+    get_cg_help_font_path,
     get_cg_help_theme,
     get_cg_trigger,
     get_okww_trigger,
@@ -25,6 +26,7 @@ HELP_DIR = Path(__file__).resolve().parent
 PLUGIN_ROOT = HELP_DIR.parents[1]
 HELP_DATA_PATH = HELP_DIR / "help.json"
 LOGO_PATH = PLUGIN_ROOT / "logo.png"
+BUNDLED_FONT_PATH = PLUGIN_ROOT / "assets" / "fonts" / "SourceHanSansSC-Regular.ttf"
 
 
 @dataclass(frozen=True)
@@ -125,17 +127,13 @@ def get_help_data() -> dict[str, Any]:
 
 _FONT_CACHE: dict[tuple[int, bool], Any] = {}
 
-_FONT_CANDIDATES = (
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-    "C:/Windows/Fonts/msyh.ttc",
-    "C:/Windows/Fonts/msyhbd.ttc",
-    "/System/Library/Fonts/PingFang.ttc",
-    "/System/Library/Fonts/Hiragino Sans GB.ttc",
-    "/Library/Fonts/Arial Unicode.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-)
+def _font_candidates() -> list[Path]:
+    candidates: list[Path] = []
+    configured = get_cg_help_font_path()
+    if configured:
+        candidates.append(Path(configured))
+    candidates.append(BUNDLED_FONT_PATH)
+    return candidates
 
 
 def _load_font(size: int, bold: bool = False) -> Any:
@@ -147,22 +145,15 @@ def _load_font(size: int, bold: bool = False) -> Any:
     from PIL import ImageFont
 
     font: Any = None
-    try:  # prefer AstrBot's cross-platform CJK font resolver when available
-        from astrbot.core.utils.t2i.local_strategy import FontManager
-
-        font = FontManager.get_font(size, bold=bold)
-    except Exception:
-        font = None
-
+    for candidate in _font_candidates():
+        try:
+            if candidate.is_file():
+                font = ImageFont.truetype(str(candidate), size)
+                break
+        except Exception as exc:
+            logger.warning(f"[CloudGameUID] 加载帮助图字体失败({candidate}): {exc}")
     if font is None:
-        for candidate in _FONT_CANDIDATES:
-            try:
-                if Path(candidate).is_file():
-                    font = ImageFont.truetype(candidate, size)
-                    break
-            except Exception:
-                continue
-    if font is None:
+        logger.warning("[CloudGameUID] 未找到可用中文字体，帮助图回落默认字体（中文可能显示为方块）")
         font = ImageFont.load_default()
     _FONT_CACHE[key] = font
     return font

@@ -43,6 +43,11 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         "红黑",
         options=["红黑", "蓝紫"],
     ),
+    "CGHelpFontPath": GsStrConfig(
+        "帮助图字体文件路径",
+        "留空使用内置思源黑体；可填自定义中文字体文件绝对路径（.ttf/.otf）；路径不存在时回落内置字体并记日志",
+        "",
+    ),
     "CGMServerUrl": GsStrConfig(
         "CloudGameManager 服务端地址",
         "CloudGameManager HTTP 地址, 例如 http://127.0.0.1:15080（建议仅监听本机或内网; 填写后自动接管全部云游戏）",

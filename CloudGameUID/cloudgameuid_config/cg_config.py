@@ -58,6 +58,10 @@ def get_cg_help_theme() -> str:
     return HELP_THEME_RED
 
 
+def get_cg_help_font_path() -> str:
+    return str(cgconfig.get_config("CGHelpFontPath").data).strip()
+
+
 def get_cgm_server_url() -> str:
     return str(cgconfig.get_config("CGMServerUrl").data).strip().rstrip("/")
 

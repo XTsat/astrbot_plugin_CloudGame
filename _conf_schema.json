@@ -96,6 +96,12 @@
     "description": "高级",
     "hint": "通常无需修改",
     "items": {
+      "CGHelpFontPath": {
+        "type": "string",
+        "description": "帮助图字体文件路径",
+        "hint": "留空使用内置思源黑体；可填自定义中文字体文件绝对路径（.ttf/.otf）；路径不存在时回落内置字体并记日志",
+        "default": ""
+      },
       "CGMPollInterval": {
         "type": "float",
         "description": "CloudGameManager 任务轮询间隔(秒)",
