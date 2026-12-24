@@ -230,8 +230,8 @@
   },
   "console": {
     "switcherTitle": "ゲームを選択",
-    "switcherHint": "画像をクリックして切り替え",
-    "tableHint": "行をクリックして上のゲームを切替"
+    "switcherHint": "カードをクリックして切替・スイッチで起動/停止",
+    "tableHint": "任意のゲームをクリックして上部の詳細を切替"
   },
   "overview": {
     "title": "実行概要",
@@ -256,7 +256,8 @@
     "unconfigured": "未設定",
     "queueEmpty": "キューは空き",
     "queueWaiting": "待機タスク {count} 件",
-    "loginWaiting": "待機ログイン {count} 件"
+    "loginWaiting": "待機ログイン {count} 件",
+    "live": "スナップショット"
   },
   "queue": {
     "title": "グローバル共有キュー",
@@ -316,7 +317,7 @@
     },
     "console": {
       "title": "ゲームコンソール",
-      "desc": "上部のゲーム画像をクリックして切り替え、選択したゲームの実行状態・導入・日次スケジュールをまとめて管理"
+      "desc": "ゲームを選んで導入・実行・転送モード・日次スケジュールをまとめて管理"
     },
     "system": {
       "title": "システムと設定",

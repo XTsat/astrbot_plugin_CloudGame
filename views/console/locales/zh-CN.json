@@ -230,8 +230,8 @@
   },
   "console": {
     "switcherTitle": "选择游戏",
-    "switcherHint": "点击图片切换游戏",
-    "tableHint": "点击行切换上方游戏"
+    "switcherHint": "点击卡片切换 · 右侧开关直接启停",
+    "tableHint": "点击任意游戏切换上方详情"
   },
   "overview": {
     "title": "运行概览",
@@ -256,7 +256,8 @@
     "unconfigured": "未配置",
     "queueEmpty": "队列空闲",
     "queueWaiting": "等待任务 {count} 项",
-    "loginWaiting": "等待登录 {count} 项"
+    "loginWaiting": "等待登录 {count} 项",
+    "live": "状态快照"
   },
   "queue": {
     "title": "全局共享队列",
@@ -316,7 +317,7 @@
     },
     "console": {
       "title": "游戏控制台",
-      "desc": "点击顶部游戏图片切换，集中管理所选游戏的运行状态、安装与每日调度"
+      "desc": "选择游戏后，集中管理安装、运行控制、传输模式与每日调度"
     },
     "system": {
       "title": "系统与设置",

@@ -232,8 +232,8 @@ export const LOCALES = {
     },
     "console": {
       "switcherTitle": "选择游戏",
-      "switcherHint": "点击图片切换游戏",
-      "tableHint": "点击行切换上方游戏"
+      "switcherHint": "点击卡片切换 · 右侧开关直接启停",
+      "tableHint": "点击任意游戏切换上方详情"
     },
     "overview": {
       "title": "运行概览",
@@ -258,7 +258,8 @@ export const LOCALES = {
       "unconfigured": "未配置",
       "queueEmpty": "队列空闲",
       "queueWaiting": "等待任务 {count} 项",
-      "loginWaiting": "等待登录 {count} 项"
+      "loginWaiting": "等待登录 {count} 项",
+      "live": "状态快照"
     },
     "queue": {
       "title": "全局共享队列",
@@ -318,7 +319,7 @@ export const LOCALES = {
       },
       "console": {
         "title": "游戏控制台",
-        "desc": "点击顶部游戏图片切换，集中管理所选游戏的运行状态、安装与每日调度"
+        "desc": "选择游戏后，集中管理安装、运行控制、传输模式与每日调度"
       },
       "system": {
         "title": "系统与设置",
@@ -558,8 +559,8 @@ export const LOCALES = {
     },
     "console": {
       "switcherTitle": "Choose a Game",
-      "switcherHint": "Click an image to switch games",
-      "tableHint": "Click a row to switch the game above"
+      "switcherHint": "Click a card to switch · use the switch to start or stop",
+      "tableHint": "Click any game to open it above"
     },
     "overview": {
       "title": "Overview",
@@ -584,7 +585,8 @@ export const LOCALES = {
       "unconfigured": "Not configured",
       "queueEmpty": "Queue idle",
       "queueWaiting": "{count} waiting task(s)",
-      "loginWaiting": "{count} waiting login(s)"
+      "loginWaiting": "{count} waiting login(s)",
+      "live": "Snapshot"
     },
     "queue": {
       "title": "Global Shared Queue",
@@ -644,7 +646,7 @@ export const LOCALES = {
       },
       "console": {
         "title": "Game Console",
-        "desc": "Click a game image at the top to manage its runtime status, install, and daily schedule in one place"
+        "desc": "Pick a game to manage installation, runtime, transport mode, and daily scheduling in one place"
       },
       "system": {
         "title": "System & Settings",
@@ -884,8 +886,8 @@ export const LOCALES = {
     },
     "console": {
       "switcherTitle": "ゲームを選択",
-      "switcherHint": "画像をクリックして切り替え",
-      "tableHint": "行をクリックして上のゲームを切替"
+      "switcherHint": "カードをクリックして切替・スイッチで起動/停止",
+      "tableHint": "任意のゲームをクリックして上部の詳細を切替"
     },
     "overview": {
       "title": "実行概要",
@@ -910,7 +912,8 @@ export const LOCALES = {
       "unconfigured": "未設定",
       "queueEmpty": "キューは空き",
       "queueWaiting": "待機タスク {count} 件",
-      "loginWaiting": "待機ログイン {count} 件"
+      "loginWaiting": "待機ログイン {count} 件",
+      "live": "スナップショット"
     },
     "queue": {
       "title": "グローバル共有キュー",
@@ -970,7 +973,7 @@ export const LOCALES = {
       },
       "console": {
         "title": "ゲームコンソール",
-        "desc": "上部のゲーム画像をクリックして切り替え、選択したゲームの実行状態・導入・日次スケジュールをまとめて管理"
+        "desc": "ゲームを選んで導入・実行・転送モード・日次スケジュールをまとめて管理"
       },
       "system": {
         "title": "システムと設定",

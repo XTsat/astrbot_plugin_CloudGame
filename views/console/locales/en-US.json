@@ -230,8 +230,8 @@
   },
   "console": {
     "switcherTitle": "Choose a Game",
-    "switcherHint": "Click an image to switch games",
-    "tableHint": "Click a row to switch the game above"
+    "switcherHint": "Click a card to switch · use the switch to start or stop",
+    "tableHint": "Click any game to open it above"
   },
   "overview": {
     "title": "Overview",
@@ -256,7 +256,8 @@
     "unconfigured": "Not configured",
     "queueEmpty": "Queue idle",
     "queueWaiting": "{count} waiting task(s)",
-    "loginWaiting": "{count} waiting login(s)"
+    "loginWaiting": "{count} waiting login(s)",
+    "live": "Snapshot"
   },
   "queue": {
     "title": "Global Shared Queue",
@@ -316,7 +317,7 @@
     },
     "console": {
       "title": "Game Console",
-      "desc": "Click a game image at the top to manage its runtime status, install, and daily schedule in one place"
+      "desc": "Pick a game to manage installation, runtime, transport mode, and daily scheduling in one place"
     },
     "system": {
       "title": "System & Settings",
