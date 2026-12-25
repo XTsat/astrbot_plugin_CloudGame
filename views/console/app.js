@@ -719,6 +719,13 @@ import { LOCALES } from './locales/locales.js';
     onStoreGameSelected(true);
   }
 
+  // 首页的「全部游戏调度概览」点游戏 → 切到「游戏控制台」并选中它
+  function openGameInConsole(gid) {
+    if (!gid) return;
+    if (activePage !== 'console') setActivePage('console');
+    if (gid !== activeSchedGameId) selectGame(gid);
+  }
+
   async function toggleGamePower(gid, running, ev) {
     if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
     if (!gid) return;
@@ -738,8 +745,17 @@ import { LOCALES } from './locales/locales.js';
     const installed = Boolean(hasCat && cat.installed);
     const busy = Boolean(hasCat && cat.active_job && ['pending', 'running'].includes(cat.active_job.status));
 
-    $('installGameBtn').disabled = !hasCat || installed || busy;
-    $('updateGameBtn').disabled = !installed || busy;
+    // 没安装只给「安装游戏」，安装了只给「更新游戏」——两个按钮不同时出现
+    const installBtn = $('installGameBtn');
+    if (installBtn) {
+      installBtn.classList.toggle('hidden', installed);
+      installBtn.disabled = !hasCat || busy;
+    }
+    const updateBtn = $('updateGameBtn');
+    if (updateBtn) {
+      updateBtn.classList.toggle('hidden', !installed);
+      updateBtn.disabled = busy;
+    }
     $('restartGameBtn').disabled = !installed || busy;
     $('uninstallGameBtn').disabled = !installed || busy;
   }
@@ -893,14 +909,12 @@ import { LOCALES } from './locales/locales.js';
       setAttr(item, 'role', 'button');
       setAttr(item, 'aria-label', names.zh);
       item.onclick = () => {
-        if (activeSchedGameId !== gid) {
-          selectGame(gid);
-        }
+        openGameInConsole(gid);
       };
       item.onkeydown = (ev) => {
         if (ev && (ev.key === 'Enter' || ev.key === ' ') && typeof ev.preventDefault === 'function') {
           ev.preventDefault();
-          if (activeSchedGameId !== gid) selectGame(gid);
+          openGameInConsole(gid);
         }
       };
 
@@ -1313,10 +1327,10 @@ import { LOCALES } from './locales/locales.js';
     if (activePage === 'queue') await loadQueue();
   }
 
-  const PAGE_NAMES = ['console', 'accounts', 'queue', 'system', 'legacy'];
+  const PAGE_NAMES = ['home', 'console', 'accounts', 'queue', 'system', 'legacy'];
 
   function setActivePage(page) {
-    const next = PAGE_NAMES.includes(page) ? page : 'console';
+    const next = PAGE_NAMES.includes(page) ? page : 'home';
     activePage = next;
     document.querySelectorAll('.page-section').forEach((section) => {
       section.classList.toggle('hidden', section.getAttribute('data-page') !== next);
@@ -2085,7 +2099,7 @@ import { LOCALES } from './locales/locales.js';
     }
     applyI18n();
     bindEvents();
-    setActivePage('console');
+    setActivePage('home');
     refreshOverview();
   }).catch((err) => {
     document.body.innerHTML = '<p style="padding:24px;font-size:16px;">视图初始化失败：' + String((err && err.message) || err) + '</p>';

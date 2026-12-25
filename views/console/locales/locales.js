@@ -226,6 +226,7 @@ export const LOCALES = {
       "subtitle": "管理控制台"
     },
     "nav": {
+      "home": "首页",
       "overview": "概览",
       "connection": "连接与更新",
       "store": "云游戏商店",
@@ -240,7 +241,7 @@ export const LOCALES = {
     "console": {
       "switcherTitle": "选择游戏",
       "switcherHint": "点击卡片切换 · 右侧开关直接启停",
-      "tableHint": "点击任意游戏切换上方详情"
+      "tableHint": "点击任意游戏前往控制台编辑"
     },
     "overview": {
       "title": "运行概览",
@@ -296,6 +297,10 @@ export const LOCALES = {
       "desc": "原单页控制台已完整保留在此，仅供对照；日常操作请使用左侧各功能页面。"
     },
     "page": {
+      "home": {
+        "title": "首页",
+        "desc": "运行概览与全部游戏调度一览"
+      },
       "overview": {
         "title": "概览",
         "desc": "连接、游戏与队列状态一目了然"
@@ -560,6 +565,7 @@ export const LOCALES = {
       "subtitle": "Admin Console"
     },
     "nav": {
+      "home": "Home",
       "overview": "Overview",
       "connection": "Connection & Update",
       "store": "Game Store",
@@ -574,7 +580,7 @@ export const LOCALES = {
     "console": {
       "switcherTitle": "Choose a Game",
       "switcherHint": "Click a card to switch · use the switch to start or stop",
-      "tableHint": "Click any game to open it above"
+      "tableHint": "Click any game to edit it in the console"
     },
     "overview": {
       "title": "Overview",
@@ -630,6 +636,10 @@ export const LOCALES = {
       "desc": "The original single-page console is fully retained here for reference; use the feature pages on the left for daily operations."
     },
     "page": {
+      "home": {
+        "title": "Home",
+        "desc": "Overview of the connection, games and schedules"
+      },
       "overview": {
         "title": "Overview",
         "desc": "Connection, games and queue at a glance"
@@ -894,6 +904,7 @@ export const LOCALES = {
       "subtitle": "管理コンソール"
     },
     "nav": {
+      "home": "ホーム",
       "overview": "概要",
       "connection": "接続と更新",
       "store": "ゲームストア",
@@ -908,7 +919,7 @@ export const LOCALES = {
     "console": {
       "switcherTitle": "ゲームを選択",
       "switcherHint": "カードをクリックして切替・スイッチで起動/停止",
-      "tableHint": "任意のゲームをクリックして上部の詳細を切替"
+      "tableHint": "任意のゲームをクリックしてコンソールで編集"
     },
     "overview": {
       "title": "実行概要",
@@ -964,6 +975,10 @@ export const LOCALES = {
       "desc": "元の単一ページコンソールは参照用としてそのまま完全に残しています。日常操作は左側の各機能ページを使用してください。"
     },
     "page": {
+      "home": {
+        "title": "ホーム",
+        "desc": "接続・ゲーム・スケジュールの概要"
+      },
       "overview": {
         "title": "概要",
         "desc": "接続・ゲーム・キューの状態を一覧"

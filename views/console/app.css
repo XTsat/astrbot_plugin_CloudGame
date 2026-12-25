@@ -302,7 +302,7 @@ html[data-theme="dark"] .sidebar {
 .page-lead { margin: 0 0 14px; }
 .page-lead h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; color: var(--cg-fg); }
 .page-lead p { margin: 0; }
-.console-lead { margin: 26px 0 14px; }
+.console-lead { margin: 0 0 14px; }
 .console-lead h2 { display: flex; align-items: center; gap: 9px; }
 .console-lead h2::before {
   content: "";
@@ -334,7 +334,7 @@ html[data-theme="dark"] .sidebar {
   position: relative;
   overflow: hidden;
   padding: 20px 22px;
-  margin-bottom: 2px;
+  margin-bottom: 16px;
   border: 1px solid var(--cg-border);
   border-radius: 20px;
   background:
@@ -650,19 +650,20 @@ html[data-theme="dark"] .overview-panel::before { opacity: 0.85; }
 .game-hero-card::after {
   content: "";
   position: absolute;
-  right: 34px;
-  top: 50%;
-  width: 250px;
-  height: 250px;
-  margin-top: -125px;
-  background-image: var(--cg-logo, none);
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  opacity: 0.08;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  /* 主题色渐变背景（全幅）——不用位图，任何屏宽都不变、也不糊 */
+  background-image:
+    radial-gradient(130% 160% at 100% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 18px),
+    var(--cg-art, var(--cg-art-default));
+  opacity: 0.2;
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 35%, transparent 72%);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 35%, transparent 72%);
   pointer-events: none;
 }
-@media (max-width: 1100px) { .game-hero-card::after { display: none; } }
 .game-hero-card > * { position: relative; z-index: 1; }
 
 .hero-head { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; }

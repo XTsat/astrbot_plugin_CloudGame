@@ -224,6 +224,7 @@
     "subtitle": "Admin Console"
   },
   "nav": {
+    "home": "Home",
     "overview": "Overview",
     "connection": "Connection & Update",
     "store": "Game Store",
@@ -238,7 +239,7 @@
   "console": {
     "switcherTitle": "Choose a Game",
     "switcherHint": "Click a card to switch · use the switch to start or stop",
-    "tableHint": "Click any game to open it above"
+    "tableHint": "Click any game to edit it in the console"
   },
   "overview": {
     "title": "Overview",
@@ -294,6 +295,10 @@
     "desc": "The original single-page console is fully retained here for reference; use the feature pages on the left for daily operations."
   },
   "page": {
+    "home": {
+      "title": "Home",
+      "desc": "Overview of the connection, games and schedules"
+    },
     "overview": {
       "title": "Overview",
       "desc": "Connection, games and queue at a glance"

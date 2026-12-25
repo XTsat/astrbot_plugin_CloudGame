@@ -24,7 +24,11 @@
         </span>
       </div>
       <nav class="side-nav" role="tablist" aria-label="云游戏控制台页面">
-        <button id="navConsoleBtn" class="nav-item is-active" type="button" role="tab" aria-selected="true" data-page="console">
+        <button id="navHomeBtn" class="nav-item is-active" type="button" role="tab" aria-selected="true" data-page="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5"/><path d="M6.5 9.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9.5"/><path d="M10 20v-5h4v5"/></svg>
+          <span data-i18n="nav.home">首页</span>
+        </button>
+        <button id="navConsoleBtn" class="nav-item" type="button" role="tab" aria-selected="false" data-page="console">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7.2 2.4L14 14h-4l-.8 1.4A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4Z"/><path d="M8 10v4M6 12h4M16 11h.01M18.5 13h.01"/></svg>
           <span data-i18n="nav.console">游戏控制台</span>
         </button>
@@ -76,7 +80,12 @@
 
       <div id="toast" class="toast hidden"></div>
 
-      <section class="page-section" id="pageConsole" data-page="console">
+      <section class="page-section" id="pageHome" data-page="home">
+        <div class="page-lead">
+          <h2 data-i18n="page.home.title">首页</h2>
+          <p class="muted" data-i18n="page.home.desc">运行概览与全部游戏调度一览</p>
+        </div>
+
         <section class="overview-panel" aria-labelledby="ovTitle">
           <div class="overview-head">
             <div>
@@ -137,6 +146,18 @@
           </div>
         </section>
 
+        <section class="card fleet-card">
+          <div class="card-head">
+            <div>
+              <h3 class="section-title" data-i18n="sched.tableTitle">全部游戏调度概览</h3>
+              <span class="muted small" data-i18n="console.tableHint">点击任意游戏前往控制台编辑</span>
+            </div>
+          </div>
+          <div id="fleetGrid" class="fleet-grid"></div>
+        </section>
+      </section>
+
+      <section class="page-section hidden" id="pageConsole" data-page="console">
         <div class="page-lead console-lead">
           <div>
             <h2 data-i18n="page.console.title">游戏控制台</h2>
@@ -265,16 +286,6 @@
               <input id="schedDefaultTasksInput" type="text" placeholder="DailyTask" />
             </div>
           </div>
-        </section>
-
-        <section class="card fleet-card">
-          <div class="card-head">
-            <div>
-              <h3 class="section-title" data-i18n="sched.tableTitle">全部游戏调度概览</h3>
-              <span class="muted small" data-i18n="console.tableHint">点击任意游戏切换上方详情</span>
-            </div>
-          </div>
-          <div id="fleetGrid" class="fleet-grid"></div>
         </section>
       </section>
 
