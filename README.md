@@ -1,7 +1,7 @@
 <div align="center">
 <img src="logo.png" alt="云游戏助手" width="160" />
 <h1>云游戏助手</h1>
-<p><strong>对接 CloudGameManager 统一云游戏后端（鸣潮 / 星穹铁道 / 终末地 / 异环 / 原神），提供群聊与私聊安全网页登录、每用户独立每日任务配置网页、全局共享串行队列、自动每日定时任务与内置管理控制台。</strong></p>
+<p><strong>对接 CloudGameManager 统一云游戏后端（鸣潮 / 星穹铁道 / 终末地 / 原神 等），提供群聊与私聊安全网页登录、每用户独立每日任务配置网页、全局共享串行队列、自动每日定时任务与内置管理控制台。</strong></p>
 <p><sub>云游戏 &nbsp;&nbsp; 每日任务 &nbsp;&nbsp; 网页登录 &nbsp;&nbsp; 共享队列 &nbsp;&nbsp; 自动化</sub></p>
 <p><strong>中文</strong> &nbsp;/&nbsp; <a href="README_en.md">English</a></p>
 </div>
