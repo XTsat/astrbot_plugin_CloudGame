@@ -764,12 +764,26 @@ html[data-theme="dark"] .overview-panel::before { opacity: 0.85; }
   color: var(--cg-accent);
   pointer-events: none;
 }
-.time-input-shell input[type="time"] {
+/* 选择器更具体：通用的 .field input[type="time"] 在文件后部，会盖掉这里的 padding-left，
+   铃铛图标会和 04:30 叠在一起（时间选择器就显得乱）。加 .field 把这条提上来。 */
+.field .time-input-shell input[type="time"] {
+  position: relative;
   padding-left: 36px;
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
+}
+/* 原生的小钟表图标和左侧的自绘图标重了：让原生指示器铺满整个输入框且透明（点哪都能打开选择器） */
+.time-input-shell input[type="time"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
 /* ---------- Fleet board ---------- */
