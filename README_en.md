@@ -15,11 +15,13 @@
 
 ## Features
 
-- **Unified CloudGameManager integration**: tasks and login sessions for Wuthering Waves (`okww`), Honkai: Star Rail (`m7a`), Arknights: Endfield (`okef`), Neverness to Everness (`oknte`) and Genshin BetterGI (`bgi`) all go through one global serial queue.
+- **Unified CloudGameManager integration**: tasks and login sessions for Wuthering Waves (`okww`), Honkai: Star Rail (`m7a`), Arknights: Endfield (`okef`), Neverness to Everness (`oknte`), Genshin BetterGI (`bgi`) and Zenless Zone Zero OneDragon (`zod`) — six cloud games — all go through one global serial queue.
+- **Wallet / free playtime switch**: send `<game>钱包时长` or `<game>免费时长` to make an account prefer its wallet/paid playtime or free playtime (e.g. `zod钱包时长`).
+- **Queue dedupe and queue progress**: submitting the same run command again for the same user and game no longer enqueues a duplicate; `<trigger>截图` falls back to showing cloud and local queue progress when a screenshot cannot be taken.
 - **Secure web login for groups and private chats**: a login started in a group @-mentions the sender with a one-time HTTPS link. The page supports QR scan, phone SMS, account password, Perfect World pass and CAPTCHA. First visit asks for a 4-digit PIN to lock the browser session; an optional 4-digit group confirmation code is available.
 - **Per-user daily task configuration page**: send `<game>任务配置` or `cg配置 [game]` to get a personal link and freely toggle / reorder daily tasks and their options.
-- **Scheduled daily tasks**: set a daily time and timeout per game; tasks are queued automatically and notifications are pushed.
-- **Built-in admin console**: open the “Cloud Game Assistant” console view from the AstrBot plugin detail page, now with a refreshed light/dark theme. The left sidebar has Game Console, Accounts & Auto-Daily, Global Queue, and System & Settings, with the original single-page console kept intact as “Legacy Console”. Game Console opens with an overview of connection, version, installed/running counts, accounts and queue, followed by official icon cards to pick a game (icon on the left, Chinese/English names, start/stop switch on the right). The selected game’s runtime, install / update / restart / uninstall, transport mode and daily schedule are grouped in one stage card, and a card grid below shows every game’s status. System & Settings lets you configure the CloudGameManager connection, migrate legacy bindings, check self-updates, and edit plugin settings.
+- **Scheduled daily tasks**: set a daily time, per-task timeout and cloud queue timeout per game; tasks are queued automatically and notifications are pushed.
+- **Built-in admin console**: open the “Cloud Game Assistant” console view from the AstrBot plugin detail page, now with a refreshed light/dark theme. The left sidebar has Game Console, Accounts & Auto-Daily, Global Queue, and System & Settings, with the original single-page console kept intact as “Legacy Console”. Game Console opens with an overview of connection, version, installed/running counts, accounts and queue, followed by official icon cards to pick a game (icon on the left, Chinese/English names, start/stop switch on the right). The selected game’s runtime, install / update / restart / uninstall, transport mode and daily schedule are grouped in one stage card, and a card grid below shows every game’s status. System & Settings lets you configure the CloudGameManager connection, migrate legacy bindings, check self-updates, and edit plugin settings. Opening the console checks for a new CloudGameManager version automatically and shows a top banner when one is available, with go-to-update and remind-later actions.
 - **Legacy direct SRA / OK-WW adapters** (deprecated, off by default): compatibility for users who have not migrated; they turn off automatically once `CGMServerUrl` is set so the `okww` commands do not conflict.
 
 ## Commands
@@ -41,7 +43,7 @@
 | `cg清空队列` / `cg强停全部` / `cg立即自动每日` | admin | Global queue and schedule control |
 | `cg帮助` | everyone | Show the help card |
 
-### Per-game shortcuts (default triggers: `okww` / `m7a` / `okef` / `oknte` / `bgi`)
+### Per-game shortcuts (default triggers: `okww` / `m7a` / `okef` / `oknte` / `bgi` / `zod`)
 
 | Command | Permission | Description |
 |---------|-----------|-------------|
@@ -50,6 +52,7 @@
 | `<trigger>用户列表 [all]` / `<trigger>切换 <index/alias>` / `<trigger>解绑 <index/alias>` | everyone | Manage bound accounts |
 | `<trigger>运行 [index/alias]` / `<trigger>单任务 <task ID> [alias]` | everyone | Run daily or single tasks |
 | `<trigger>开启自动每日 [alias]` / `<trigger>关闭自动每日 [alias]` / `<trigger>自动每日列表` | everyone | Auto-daily subscription |
+| `<trigger>钱包时长 [alias]` / `<trigger>免费时长 [alias]` | everyone | Switch the account to prefer wallet/paid playtime or free playtime |
 | `<trigger>状态` / `<trigger>停止` / `<trigger>取消排队` / `<trigger>截图` | everyone | Check status, stop, or take a screenshot |
 | `<trigger>立即自动每日` / `<trigger>日志 [count]` | admin | Trigger auto-daily manually or view logs |
 

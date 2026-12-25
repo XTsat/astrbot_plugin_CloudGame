@@ -310,6 +310,16 @@ _GAME_USER_SUBCOMMANDS: dict[str, str] = {
     "打开自动每日": "auto_daily_on",
     "关闭自动每日": "auto_daily_off",
     "取消自动每日": "auto_daily_off",
+    "开启钱包时长": "paid_time_on",
+    "开启付费时长": "paid_time_on",
+    "钱包时长": "paid_time_on",
+    "付费时长": "paid_time_on",
+    "优先钱包": "paid_time_on",
+    "优先付费": "paid_time_on",
+    "关闭钱包时长": "paid_time_off",
+    "关闭付费时长": "paid_time_off",
+    "免费时长": "paid_time_off",
+    "优先免费": "paid_time_off",
     "自动每日列表": "auto_daily_list",
     "自动每日队列": "auto_daily_list",
     "自动每日": "auto_daily_list",
@@ -413,6 +423,7 @@ def _format_game_help(game_id: str) -> str:
             f"• {cmd}用户列表[全部] / {cmd}切换<序号/别名> / {cmd}解绑<序号/别名>：管理已绑定账号",
             f"• {cmd}运行[序号/别名] / {cmd}单任务<任务名>[ 别名]：按个人配置提交至全局共享队列执行",
             f"• {cmd}开启自动每日[别名] / {cmd}关闭自动每日[别名] / {cmd}自动每日列表：自动每日（{daily_text}，超时 {sched.task_timeout_minutes} 分钟）",
+            f"• {cmd}钱包时长[别名] / {cmd}免费时长[别名]：切换优先使用钱包/付费时长或免费时长",
             f"• {cmd}状态 / {cmd}停止 / {cmd}取消排队 / {cmd}截图：查看队列、停止或查看实时画面",
             f"• {cmd}重置密码 / cg重置密码：无需验证直接重置你的 4 位网页安全密码",
             f"• [仅管理员] {cmd}立即自动每日 / {cmd}日志[条数]：手动触发自动每日或查看日志",
@@ -482,6 +493,203 @@ def reset_user_pin(user_id: str, cmd_hint: str = "cg") -> str:
     )
 
 
+def _pick_non_negative_int(*values: Any) -> int | None:
+    for val in values:
+        if val is None or isinstance(val, bool):
+            continue
+        if isinstance(val, int):
+            if val >= 0:
+                return val
+            continue
+        if isinstance(val, float):
+            if val >= 0:
+                return int(round(val))
+            continue
+        s = str(val).strip()
+        if s.isdigit():
+            return int(s)
+    return None
+
+
+def _format_duration_zh(seconds: int | float | None) -> str:
+    if seconds is None:
+        return ""
+    sec = max(0, int(round(float(seconds))))
+    if sec < 60:
+        return f"{sec}秒"
+    mins, rem = divmod(sec, 60)
+    if mins < 60:
+        return f"{mins}分{rem}秒" if rem else f"{mins}分钟"
+    hours, mins = divmod(mins, 60)
+    return f"{hours}小时{mins}分" if mins else f"{hours}小时"
+
+
+def _format_cloud_queue_notice(
+    game_label: str,
+    cmd_trigger: str,
+    cloud_status: dict[str, Any] | None,
+    *,
+    game_id: str = "",
+) -> str:
+    if not isinstance(cloud_status, dict) or not cloud_status:
+        return ""
+    gid = game_id.strip().lower()
+    state = str(cloud_status.get("state") or "").strip().lower()
+    qstatus = cloud_status.get("queue_status") if isinstance(cloud_status.get("queue_status"), dict) else {}
+    raw_qinfo = cloud_status.get("queue_info") if isinstance(cloud_status.get("queue_info"), dict) else {}
+    legacy_q = cloud_status.get("queue") if isinstance(cloud_status.get("queue"), dict) else {}
+    nested_qinfo = raw_qinfo.get("queue_info") if isinstance(raw_qinfo.get("queue_info"), dict) else {}
+
+    is_queuing = (
+        bool(cloud_status.get("queuing"))
+        or bool(qstatus.get("queuing"))
+        or state in {"queuing", "in_queue", "queued", "queueing"}
+    )
+    if not is_queuing:
+        if state == "connecting":
+            return f"⏳ [{game_label}] 正在连接云游戏画面，请稍后再试。"
+        return ""
+
+    queue_type = str(
+        qstatus.get("queue_type")
+        or nested_qinfo.get("queue_type")
+        or raw_qinfo.get("queue_type")
+        or ""
+    ).strip()
+    preformatted = str(cloud_status.get("queue_message") or "").strip()
+    if preformatted:
+        if gid == "zzz" and queue_type != "coin" and "钱包时长" not in preformatted:
+            preformatted += f"\n💡 如需加速排队，可发送 {cmd_trigger}钱包时长 切换钱包优先队列（下次生效）"
+        return preformatted
+
+    qlabel = str(
+        qstatus.get("queue_type_label")
+        or ("钱包优先队列" if queue_type == "coin" else ("免费队列" if gid == "zzz" else ""))
+    ).strip()
+    node_name = str(
+        qstatus.get("node_name")
+        or nested_qinfo.get("node_name")
+        or raw_qinfo.get("node_name")
+        or ""
+    ).strip()
+    meta_parts = [p for p in [qlabel, f"节点 {node_name}" if node_name else ""] if p]
+    meta_suffix = f"（{' · '.join(meta_parts)}）" if meta_parts else ""
+    lines = [f"⏳ [{game_label}] 正在云端排队中{meta_suffix}，暂未进入游戏画面"]
+
+    position = _pick_non_negative_int(
+        qstatus.get("position"),
+        nested_qinfo.get("queue_rank"),
+        nested_qinfo.get("queue_pos"),
+        nested_qinfo.get("rank"),
+        nested_qinfo.get("position"),
+        raw_qinfo.get("queue_rank"),
+        raw_qinfo.get("queue_pos"),
+        raw_qinfo.get("rank"),
+        raw_qinfo.get("position"),
+        legacy_q.get("position"),
+        legacy_q.get("rank"),
+    )
+    total = _pick_non_negative_int(
+        qstatus.get("total"),
+        nested_qinfo.get("queue_length"),
+        nested_qinfo.get("queue_len"),
+        nested_qinfo.get("total"),
+        raw_qinfo.get("queue_length"),
+        raw_qinfo.get("queue_len"),
+        raw_qinfo.get("total"),
+        legacy_q.get("total"),
+    )
+    branch_len = _pick_non_negative_int(
+        qstatus.get("branch_queue_len"),
+        nested_qinfo.get("branch_queue_len"),
+        raw_qinfo.get("branch_queue_len"),
+    )
+    if (total is None or total <= 0) and branch_len is not None and branch_len > 0:
+        total = branch_len
+
+    pos_parts: list[str] = []
+    if position is not None and total is not None and total > 0:
+        pos_parts.append(f"当前排位：第 {position} 位 / 共 {total} 人")
+    elif position is not None:
+        pos_parts.append(f"当前排位：第 {position} 位")
+    elif total is not None and total > 0:
+        pos_parts.append(f"当前队列人数：{total} 人")
+    if branch_len is not None and branch_len > 0 and branch_len != total:
+        pos_parts.append(f"总队列：{branch_len} 人")
+    if pos_parts:
+        lines.append(" | ".join(pos_parts))
+
+    time_parts: list[str] = []
+    wait_min = _pick_non_negative_int(
+        qstatus.get("wait_minutes"),
+        nested_qinfo.get("waiting_time_min"),
+        raw_qinfo.get("waiting_time_min"),
+    )
+    wait_sec = _pick_non_negative_int(
+        qstatus.get("wait_seconds"),
+        nested_qinfo.get("wait_time"),
+        nested_qinfo.get("estimated_wait_time"),
+        raw_qinfo.get("wait_time"),
+        legacy_q.get("wait_seconds"),
+    )
+    wait_text = str(legacy_q.get("wait_text") or "").strip()
+    if wait_min is not None:
+        time_parts.append("预计等待：约 <1 分钟" if wait_min <= 0 else f"预计等待：约 {wait_min} 分钟")
+    elif wait_sec is not None and wait_sec > 0:
+        time_parts.append(f"预计等待：约 {_format_duration_zh(wait_sec)}")
+    elif wait_text:
+        time_parts.append(f"预计等待：{wait_text}")
+
+    elapsed = _pick_non_negative_int(qstatus.get("elapsed_seconds"))
+    if elapsed is not None:
+        time_parts.append(f"已等待：{_format_duration_zh(elapsed)}")
+    max_q = _pick_non_negative_int(qstatus.get("max_queue_time"))
+    if max_q is not None and max_q > 0:
+        time_parts.append(f"超时上限：{_format_duration_zh(max_q)}")
+    if time_parts:
+        lines.append(" | ".join(time_parts))
+
+    if gid == "zzz" and queue_type != "coin":
+        lines.append(f"💡 如需加速排队，可发送 {cmd_trigger}钱包时长 切换钱包优先队列（下次生效）")
+    return "\n".join(lines)
+
+
+def _find_local_queue_wait_notice(
+    snap: dict[str, Any] | None,
+    *,
+    game_id: str,
+    game_label: str,
+    user_id: str,
+    is_owner: bool,
+) -> str:
+    if not isinstance(snap, dict):
+        return ""
+    gid = game_id.strip().lower()
+    cur = snap.get("current")
+    if isinstance(cur, dict) and str(cur.get("game_id") or "").lower() == gid:
+        req = cur.get("requester") if isinstance(cur.get("requester"), dict) else {}
+        req_uid = str(req.get("user_id") or "")
+        cur_status = str(cur.get("status") or "").strip().lower()
+        if cur_status == "preparing" and (is_owner or req_uid == user_id):
+            return f"⏳ [{game_label}] 任务正在准备启动环境，暂未进入云游戏画面，请稍后再试。"
+
+    waiting = snap.get("waiting")
+    if isinstance(waiting, list):
+        for idx, item in enumerate(waiting, start=1):
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("game_id") or "").lower() != gid:
+                continue
+            req = item.get("requester") if isinstance(item.get("requester"), dict) else {}
+            req_uid = str(req.get("user_id") or "")
+            if not is_owner and req_uid != user_id:
+                continue
+            qid = str(item.get("queue_id") or item.get("id") or "").strip()
+            qid_part = f"，队列号 #{qid}" if qid else ""
+            return f"⏳ [{game_label}] 任务正在本地队列等待中（第 {idx} 位{qid_part}），轮到执行后即可查看画面。"
+    return ""
+
+
 async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, rest: str) -> None:
     gid = game_id.strip().lower()
     sched = _SCHEDULE_STORE.get(gid)
@@ -530,9 +738,10 @@ async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, re
             star = " ⭐[当前]" if acc.alias == active_alias else ""
             st = "✅有效" if acc.session_valid else "⚠️需重登"
             daily = " | ⏰自动每日" if acc.auto_daily else ""
-            tasks = ", ".join(acc.tasks) if acc.tasks else "默认"
+            paid_tag = " | 💳钱包优先" if acc.extra_options.get("use_paid_time") else ""
+            tasks = _SESSION_MANAGER.format_tasks_label(gid, acc.tasks) if acc.tasks else "默认"
             custom = f" | 专属项:{len(acc.task_configs)}" if acc.task_configs else ""
-            lines.append(f"{idx}. {acc.alias}{star} | {st}{daily} | 任务:{tasks}{custom}")
+            lines.append(f"{idx}. {acc.alias}{star} | {st}{daily}{paid_tag} | 任务:{tasks}{custom}")
         lines.append(f"💡 发送 {cmd}任务配置 打开网页自定义每日任务与参数，或 {cmd}运行 立即执行。")
         await bot.send("\n".join(lines))
         return
@@ -582,6 +791,25 @@ async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, re
             return
         await _remove_auto_daily_subscribe(ev, gid, acc, user_id=user_id)
         await bot.send(f"✅ 已关闭 [{sched.display_name}] 账号【{acc.alias}】的自动每日。")
+        return
+
+    if action in ("paid_time_on", "paid_time_off"):
+        use_paid = action == "paid_time_on"
+        acc = _BINDING_STORE.set_use_paid_time(gid, user_id, rest or None, enabled=use_paid)
+        if acc is None:
+            await bot.send(f"❌ 未找到已绑定账号，请先发送 {cmd}登录。")
+            return
+        if use_paid:
+            await bot.send(
+                f"💳 已将 [{sched.display_name}] 账号【{acc.alias}】切换为：**优先使用钱包/付费时长**。\n"
+                f"下次运行将优先走付费快捷通道（若钱包无可用付费时长则自动回退免费时长）；"
+                f"如需切回免费时长，请发送 `{cmd}免费时长`。"
+            )
+        else:
+            await bot.send(
+                f"🆓 已将 [{sched.display_name}] 账号【{acc.alias}】切换回：**优先使用免费时长**。\n"
+                f"如需切回钱包时长，请发送 `{cmd}钱包时长`。"
+            )
         return
 
     if action == "auto_daily_list":
@@ -695,25 +923,74 @@ async def handle_game_command(bot: Bot, ev: Event, game_id: str, action: str, re
         return
 
     if action == "screenshot":
-        if not is_bot_owner(user_pm):
-            # Allow only if caller owns the active queue task for this game
+        owner = is_bot_owner(user_pm)
+        snap: dict[str, Any] | None = None
+        if not owner:
+            # Allow if caller owns the active queue task for this game;
+            # if caller's task is waiting in local queue, show their local queue position.
             try:
                 snap = await client.get_queue_snapshot(history_limit=0)
                 cur = snap.get("current") if isinstance(snap, dict) else None
                 req = cur.get("requester") if isinstance(cur, dict) and isinstance(cur.get("requester"), dict) else {}
-                if not isinstance(cur, dict) or str(cur.get("game_id") or "").lower() != gid or str(req.get("user_id") or "") != user_id:
+                owns_cur = (
+                    isinstance(cur, dict)
+                    and str(cur.get("game_id") or "").lower() == gid
+                    and str(req.get("user_id") or "") == user_id
+                )
+                if not owns_cur:
+                    local_wait = _find_local_queue_wait_notice(
+                        snap,
+                        game_id=gid,
+                        game_label=sched.display_name,
+                        user_id=user_id,
+                        is_owner=False,
+                    )
+                    if local_wait:
+                        await bot.send(local_wait)
+                        return
                     await bot.send("⏳ 仅管理员或当前正在执行该游戏任务的用户可查看截图。")
                     return
             except CGMClientError as exc:
                 await bot.send(f"❌ 校验权限失败：{exc.message}")
                 return
+
+        async def _build_unavailable_notice() -> str:
+            cloud_status = await client.get_game_cloud_status(gid)
+            cloud_notice = _format_cloud_queue_notice(
+                sched.display_name,
+                cmd,
+                cloud_status,
+                game_id=gid,
+            )
+            if cloud_notice:
+                return cloud_notice
+            local_snap = snap
+            if local_snap is None:
+                try:
+                    local_snap = await client.get_queue_snapshot(history_limit=0)
+                except CGMClientError:
+                    local_snap = None
+            return _find_local_queue_wait_notice(
+                local_snap,
+                game_id=gid,
+                game_label=sched.display_name,
+                user_id=user_id,
+                is_owner=owner,
+            )
+
         try:
             img_bytes, _ = await client.get_game_screenshot(gid)
             if not img_bytes:
-                await bot.send("ℹ️ 当前没有可用画面截图。")
+                notice = await _build_unavailable_notice()
+                await bot.send(notice or "ℹ️ 当前没有可用画面截图。")
                 return
             await bot.send(img_bytes)
         except CGMClientError as exc:
+            if exc.status_code == 503:
+                notice = await _build_unavailable_notice()
+                if notice:
+                    await bot.send(notice)
+                    return
             await bot.send(f"❌ 获取截图失败：{exc.message}")
         return
 
@@ -773,7 +1050,7 @@ async def handle_cg_unified_action(bot: Bot, ev: Event, action: str, rest: str, 
     if action == "config":
         gid = _SCHEDULE_STORE.resolve_game_id(rest) if rest.strip() else ""
         if rest.strip() and not gid:
-            await bot.send(f"❌ 未识别的游戏「{rest.strip()}」，可选：okww / m7a / okef / oknte / bgi。")
+            await bot.send(f"❌ 未识别的游戏「{rest.strip()}」，可选：okww / m7a / okef / oknte / bgi / zod。")
             return True
         await issue_user_config_link(bot, ev, gid or "")
         return True
@@ -781,11 +1058,11 @@ async def handle_cg_unified_action(bot: Bot, ev: Event, action: str, rest: str, 
     if action in ("login", "relogin", "run"):
         parts = rest.strip().split(maxsplit=1)
         if not parts or not parts[0]:
-            await bot.send(f"用法：{cmd}{action} <游戏名(okww/m7a/okef/oknte/bgi)> [账号别名]")
+            await bot.send(f"用法：{cmd}{action} <游戏名(okww/m7a/okef/oknte/bgi/zod)> [账号别名]")
             return True
         gid = _SCHEDULE_STORE.resolve_game_id(parts[0])
         if not gid:
-            await bot.send(f"❌ 未识别的游戏「{parts[0]}」，支持：okww(鸣潮) / m7a(星铁) / okef(终末地) / oknte(异环) / bgi(原神)。")
+            await bot.send(f"❌ 未识别的游戏「{parts[0]}」，支持：okww(鸣潮) / m7a(星铁) / okef(终末地) / oknte(异环) / bgi(原神) / zod(绝区零)。")
             return True
         sub_rest = parts[1].strip() if len(parts) > 1 else ""
         await handle_game_command(bot, ev, gid, action, sub_rest)
@@ -871,7 +1148,7 @@ async def handle_cg_unified_action(bot: Bot, ev: Event, action: str, rest: str, 
     return False
 
 
-# ── Register Per-Game SVs (okww / m7a / okef / oknte / bgi) ──
+# ── Register Per-Game SVs (okww / m7a / okef / oknte / bgi / zzz) ──
 
 
 def _register_per_game_svs() -> None:

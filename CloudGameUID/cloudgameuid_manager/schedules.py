@@ -10,7 +10,7 @@ from typing import Any
 
 from ..utils.sender import sanitize_token
 
-SUPPORTED_GAME_IDS: tuple[str, ...] = ("okww", "m7a", "okef", "oknte", "bgi")
+SUPPORTED_GAME_IDS: tuple[str, ...] = ("okww", "m7a", "okef", "oknte", "bgi", "zzz")
 
 DEFAULT_GAME_METADATA: dict[str, dict[str, Any]] = {
     "okww": {
@@ -68,6 +68,17 @@ DEFAULT_GAME_METADATA: dict[str, dict[str, Any]] = {
         "login_modes": ["qrcode", "text", "captcha"],
         "locked_task_fields": {},
     },
+    "zzz": {
+        "display_name": "绝区零 (OneDragon)",
+        "trigger": "zod",
+        "auto_daily_enabled": True,
+        "auto_daily_hour": 7,
+        "auto_daily_minute": 0,
+        "task_timeout_minutes": 40,
+        "default_tasks": ["one_dragon"],
+        "login_modes": ["qrcode"],
+        "locked_task_fields": {},
+    },
 }
 
 GAME_ALIASES: dict[str, str] = {
@@ -94,6 +105,12 @@ GAME_ALIASES: dict[str, str] = {
     "gi": "bgi",
     "原神": "bgi",
     "云原神": "bgi",
+    "zzz": "zzz",
+    "zod": "zzz",
+    "nap": "zzz",
+    "绝区零": "zzz",
+    "云绝区零": "zzz",
+    "绝区零一条龙": "zzz",
 }
 
 # Per-game personal daily/weekly task whitelist (only allowed tasks appear in user config & execute)
@@ -123,11 +140,31 @@ PERSONAL_TASK_WHITELIST: dict[str, tuple[str, ...]] = {
     ),
     "oknte": (
         "DailyRoutineTask",
+        "AnomalyTask",
+        "AnomalyHunter",
         "AnomalyPilgrimage",
     ),
     "bgi": (
         "one_dragon",
         "claim_daily_rewards",
+    ),
+    "zzz": (
+        "one_dragon",
+        "daily_signin",
+        "random_play",
+        "coffee",
+        "charge_plan",
+        "engagement_reward",
+        "city_fund",
+        "ridu_weekly",
+        "notorious_hunt",
+        "lost_void",
+        "suibian_temple",
+        "shiyu_defense",
+        "intel_board",
+        "drive_disc_dismantle",
+        "email",
+        "redemption_code",
     ),
 }
 
@@ -330,6 +367,7 @@ class CGMGameSchedule:
     auto_daily_hour: int = 5
     auto_daily_minute: int = 0
     task_timeout_minutes: int = 30
+    queue_timeout_minutes: int = 0
     default_tasks: list[str] = field(default_factory=list)
 
     @property
@@ -339,6 +377,10 @@ class CGMGameSchedule:
     @property
     def task_timeout_seconds(self) -> int:
         return max(60, int(self.task_timeout_minutes) * 60)
+
+    @property
+    def queue_timeout_seconds(self) -> int:
+        return max(0, int(self.queue_timeout_minutes) * 60)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -402,6 +444,13 @@ class CGMGameSchedule:
             timeout_min = base.task_timeout_minutes
         timeout_min = max(1, min(180, timeout_min))
 
+        raw_q_timeout = raw.get("queue_timeout_minutes", base.queue_timeout_minutes)
+        try:
+            q_timeout_min = int(raw_q_timeout)
+        except (TypeError, ValueError):
+            q_timeout_min = base.queue_timeout_minutes
+        q_timeout_min = max(0, min(180, q_timeout_min))
+
         raw_tasks = raw.get("default_tasks")
         if isinstance(raw_tasks, list):
             tasks = [str(t).strip() for t in raw_tasks if str(t).strip()]
@@ -418,6 +467,7 @@ class CGMGameSchedule:
             auto_daily_hour=hour,
             auto_daily_minute=minute,
             task_timeout_minutes=timeout_min,
+            queue_timeout_minutes=q_timeout_min,
             default_tasks=tasks,
         )
 
@@ -539,6 +589,15 @@ class CGMGameScheduleStore:
                 if not (1 <= timeout_min <= 180):
                     raise ValueError("单任务超时时间需在 1~180 分钟之间")
                 current.task_timeout_minutes = timeout_min
+
+            if "queue_timeout_minutes" in patch and patch["queue_timeout_minutes"] is not None:
+                try:
+                    q_timeout_min = int(patch["queue_timeout_minutes"])
+                except (TypeError, ValueError) as err:
+                    raise ValueError("排队超时时间必须为整数（分钟）") from err
+                if not (0 <= q_timeout_min <= 180):
+                    raise ValueError("云游戏排队超时时间需在 0~180 分钟之间（0 表示跟随单任务超时）")
+                current.queue_timeout_minutes = q_timeout_min
 
             if "default_tasks" in patch and patch["default_tasks"] is not None:
                 raw_tasks = patch["default_tasks"]

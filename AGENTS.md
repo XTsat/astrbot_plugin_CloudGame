@@ -112,3 +112,11 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 ## 9. 最终检查清单
 
 三档清单（每次改动完成时 / 提交前 / 按需）见 [`agent-docs/checklist.md`](agent-docs/checklist.md)。每次收尾至少自查三条：日志来源只有 `astrbot.api`、README 与 CHANGELOG 已同步、`python -c "import main"` 无语法错误。
+
+## 10. 上游功能同步提醒（每会话一次，别打扰）
+
+- 功能来源仓库：`Neroliu/CloudGameUID`，对比分支 `main`。本插件是它经 `XTsat/CloudGameUID` fork 后再移植的 AstrBot 版：GitHub 上本项目**不是** fork（无 parent），git 历史是 squash 移植、与上游无共同祖先，因此不能用 `git log HEAD..upstream` 判断。
+- **已同步基线提交**：`948d18d0`（2026-12-24，上游 `4d805a1e..948d18d0` 一带的提交已全部移植）。
+- 本会话**首次要写文件或准备提交前**做一次（每会话最多一次）：查 GitHub API `https://api.github.com/repos/Neroliu/CloudGameUID/commits?sha=main&per_page=30`（直连不通时加 `https://gh-proxy.com/` 前缀），列出时间晚于基线 `948d18d0` 的提交。
+- **有更新就在本轮回复末尾提醒**：`上游 Neroliu/CloudGameUID 有 N 个新提交（最新 <日期> <标题>），说「同步上游」可移植`；无更新或取不到（离线 / 非 2xx）一律静默跳过。**不得自动 merge / rebase / cherry-pick**，也不得因此中断任务。
+- 同步完一批后把「已同步基线提交」更新为最新已同步的上游 sha。

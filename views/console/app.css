@@ -71,6 +71,7 @@
   --cg-art-okef: linear-gradient(135deg, #f59e0b, #d97706);
   --cg-art-oknte: linear-gradient(135deg, #ec4899, #db2777);
   --cg-art-bgi: linear-gradient(135deg, #22c55e, #0d9488);
+  --cg-art-zzz: linear-gradient(135deg, #fb923c, #7c2d12);
 }
 
 html.dark,
@@ -142,6 +143,7 @@ html[data-theme="dark"] {
   --cg-art-okef: linear-gradient(135deg, #d97706, #92400e);
   --cg-art-oknte: linear-gradient(135deg, #db2777, #9d174d);
   --cg-art-bgi: linear-gradient(135deg, #16a34a, #115e59);
+  --cg-art-zzz: linear-gradient(135deg, #f97316, #431407);
 }
 
 * { box-sizing: border-box; }
@@ -225,6 +227,7 @@ html[data-theme="dark"] .sidebar {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
   appearance: none;
   width: 100%;
@@ -619,6 +622,7 @@ html[data-theme="dark"] .overview-panel::before { opacity: 0.85; }
 .art-okef { --cg-art: var(--cg-art-okef); --cg-logo: var(--cg-logo-okef); --cg-game-border: rgba(251, 191, 36, 0.58); --cg-game-ring: rgba(251, 191, 36, 0.28); --cg-game-glow: rgba(217, 119, 6, 0.62); }
 .art-oknte { --cg-art: var(--cg-art-oknte); --cg-logo: var(--cg-logo-oknte); --cg-game-border: rgba(244, 114, 182, 0.6); --cg-game-ring: rgba(244, 114, 182, 0.3); --cg-game-glow: rgba(219, 39, 119, 0.65); }
 .art-bgi { --cg-art: var(--cg-art-bgi); --cg-logo: var(--cg-logo-bgi); --cg-game-border: rgba(52, 211, 153, 0.58); --cg-game-ring: rgba(52, 211, 153, 0.28); --cg-game-glow: rgba(13, 148, 136, 0.62); }
+.art-zzz { --cg-art: var(--cg-art-zzz); --cg-logo: var(--cg-logo-zzz); --cg-game-border: rgba(251, 146, 60, 0.6); --cg-game-ring: rgba(251, 146, 60, 0.3); --cg-game-glow: rgba(234, 88, 12, 0.65); }
 
 /* ---------- Game stage ---------- */
 .console-workspace { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
@@ -1284,4 +1288,41 @@ tbody tr.active-row { background-color: var(--cg-subtle-bg); box-shadow: inset 3
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ---------- CloudGameManager update banner ---------- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--cg-warn-border);
+  background-color: var(--cg-warn-bg);
+  color: var(--cg-warn-fg);
+  font-size: 13px;
+}
+
+.update-banner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.update-banner-detail {
+  font-size: 12px;
+  color: var(--cg-fg);
+  word-break: break-word;
+}
+
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }

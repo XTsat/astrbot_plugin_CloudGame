@@ -63,6 +63,17 @@
         </div>
       </header>
 
+      <div id="mgrUpdateBanner" class="update-banner hidden" role="status">
+        <div class="update-banner-body">
+          <strong id="mgrUpdateBannerTitle" data-i18n="mgrUpdate.bannerTitle">发现 CloudGameManager 新版本</strong>
+          <span id="mgrUpdateBannerDetail" class="update-banner-detail"></span>
+        </div>
+        <div class="update-banner-actions">
+          <button id="mgrUpdateBannerGoBtn" class="btn primary btn-sm" type="button" data-i18n="mgrUpdate.bannerGo">前往更新</button>
+          <button id="mgrUpdateBannerDismissBtn" class="btn secondary btn-sm" type="button" data-i18n="mgrUpdate.bannerDismiss">稍后提醒</button>
+        </div>
+      </div>
+
       <div id="toast" class="toast hidden"></div>
 
       <section class="page-section" id="pageConsole" data-page="console">
@@ -240,6 +251,10 @@
             <div class="field">
               <label for="schedTimeoutInput" data-i18n="sched.timeout">单任务超时时间（分钟，1~180）</label>
               <input id="schedTimeoutInput" type="number" min="1" max="180" value="30" />
+            </div>
+            <div class="field">
+              <label for="schedQueueTimeoutInput" data-i18n="sched.queueTimeout">云游戏排队超时（分钟，0=跟随任务超时）</label>
+              <input id="schedQueueTimeoutInput" type="number" min="0" max="180" value="0" />
             </div>
             <div class="field">
               <label for="schedTriggerInput" data-i18n="sched.trigger">快捷指令触发词（修改后需重载插件）</label>

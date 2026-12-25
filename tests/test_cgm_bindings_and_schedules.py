@@ -24,9 +24,13 @@ class CGMBindingsAndSchedulesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store = self.schedules_mod.CGMGameScheduleStore(Path(tmp) / "schedules.json")
             all_scheds = store.list_all()
-            self.assertEqual([s.game_id for s in all_scheds], ["okww", "m7a", "okef", "oknte", "bgi"])
+            self.assertEqual([s.game_id for s in all_scheds], ["okww", "m7a", "okef", "oknte", "bgi", "zzz"])
             self.assertEqual(store.get("okww").auto_daily_time, "04:30")
             self.assertEqual(store.get("bgi").task_timeout_minutes, 45)
+            zzz_sched = store.get("zzz")
+            self.assertEqual(zzz_sched.trigger, "zod")
+            self.assertEqual(zzz_sched.default_tasks, ["one_dragon"])
+            self.assertEqual(self.schedules_mod.DEFAULT_GAME_METADATA["zzz"]["login_modes"], ["qrcode"])
 
             updated = store.update(
                 "m7a",
@@ -34,6 +38,7 @@ class CGMBindingsAndSchedulesTests(unittest.TestCase):
                     "auto_daily_enabled": False,
                     "auto_daily_time": "07:15",
                     "task_timeout_minutes": 60,
+                    "queue_timeout_minutes": 25,
                     "trigger": "hsr",
                     "default_tasks": ["main", "universe"],
                 },
@@ -41,11 +46,20 @@ class CGMBindingsAndSchedulesTests(unittest.TestCase):
             self.assertFalse(updated.auto_daily_enabled)
             self.assertEqual(updated.auto_daily_time, "07:15")
             self.assertEqual(updated.task_timeout_minutes, 60)
+            self.assertEqual(updated.queue_timeout_minutes, 25)
+            self.assertEqual(updated.queue_timeout_seconds, 1500)
             self.assertEqual(updated.trigger, "hsr")
             self.assertEqual(updated.default_tasks, ["main", "universe"])
             self.assertEqual(store.resolve_game_id("hsr"), "m7a")
             self.assertEqual(store.resolve_game_id("原神"), "bgi")
             self.assertEqual(store.resolve_game_id("异环"), "oknte")
+            self.assertEqual(store.resolve_game_id("绝区零"), "zzz")
+            self.assertEqual(store.resolve_game_id("云绝区零"), "zzz")
+            self.assertEqual(store.resolve_game_id("zod"), "zzz")
+            self.assertEqual(store.resolve_game_id("nap"), "zzz")
+            self.assertTrue(self.schedules_mod.is_task_allowed_for_game("zzz", "one_dragon"))
+            self.assertTrue(self.schedules_mod.is_task_allowed_for_game("zzz", "charge_plan"))
+            self.assertFalse(self.schedules_mod.is_task_allowed_for_game("zzz", "game"))
 
             with self.assertRaises(ValueError):
                 store.update("okww", {"auto_daily_time": "25:99"})
@@ -153,6 +167,32 @@ class CGMBindingsAndSchedulesTests(unittest.TestCase):
             assert migrated is not None
             self.assertEqual(migrated.account_tag, "okww_20002_main")
             self.assertTrue(migrated.auto_daily)
+
+    def test_set_use_paid_time_persists_across_task_profile_updates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = self.bindings_mod.CGMBindingStore(Path(tmp) / "bindings.json")
+            store.bind_account("zzz", "30003", "主号", "zzz_30003_main", set_active=True, session_valid=True)
+
+            acc = store.set_use_paid_time("zzz", "30003", None, enabled=True)
+            assert acc is not None
+            self.assertTrue(acc.extra_options.get("use_paid_time"))
+
+            # Saving web task config without extra_options["use_paid_time"] must preserve preference
+            updated, status = store.update_task_profile(
+                "zzz",
+                "30003",
+                None,
+                tasks=["one_dragon"],
+                extra_options={},
+            )
+            self.assertEqual(status, "ok")
+            assert updated is not None
+            self.assertTrue(updated.extra_options.get("use_paid_time"))
+
+            # Switching back to free time works cleanly
+            acc2 = store.set_use_paid_time("zzz", "30003", "主号", enabled=False)
+            assert acc2 is not None
+            self.assertFalse(acc2.extra_options.get("use_paid_time"))
 
 
 if __name__ == "__main__":

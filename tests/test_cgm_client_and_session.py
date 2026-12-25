@@ -425,7 +425,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
         start, done = pushed
         self.assertEqual(start[0], {"type": "at", "data": "9001"})
         start_text = start[1]["data"]
-        for expected in ("任务开始执行", "云·鸣潮", "主号", "DailyTask, FarmEchoTask", "#t_watch"):
+        for expected in ("任务开始执行", "云·鸣潮", "主号", "每日任务、刷声骸", "#t_watch"):
             self.assertIn(expected, start_text)
         self.assertNotIn("耗时", start_text)
         self.assertEqual(done[0], {"type": "at", "data": "9001"})
@@ -457,7 +457,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(starts), 1)
         self.assertEqual(starts[0][0], {"type": "at", "data": "9001"})
         self.assertIn("[自动每日]", starts[0][1]["data"])
-        self.assertIn("DailyTask", starts[0][1]["data"])
+        self.assertIn("每日任务", starts[0][1]["data"])
         self.assertIn("执行失败", pushed[-1][1]["data"])
 
     async def test_elapsed_falls_back_to_first_running_observation_not_submit_time(self) -> None:
@@ -644,7 +644,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
                         poll_interval=0.01,
                     )
                     self.assertIn("开始执行与执行完成时将自动 @ 通知你", reply)
-                    self.assertIn("任务：DailyTask", reply)
+                    self.assertIn("任务：每日任务", reply)
                     summaries = await mgr.enqueue_auto_daily_game(
                         client,
                         game_id="okww",
@@ -661,7 +661,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(manual_msgs), 2)
         self.assertEqual(manual_msgs[0][0], {"type": "at", "data": "5555"})
         self.assertIn("任务开始执行", manual_msgs[0][1]["data"])
-        self.assertIn("DailyTask", manual_msgs[0][1]["data"])
+        self.assertIn("每日任务", manual_msgs[0][1]["data"])
         self.assertIn("耗时 4分10秒", manual_msgs[1][1]["data"])
         self.assertEqual(len(auto_msgs), 2)
         self.assertIsInstance(auto_msgs[0], str)  # private chat -> direct message, no @ segment
@@ -1356,7 +1356,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(kind_zh, "single_task")
             self.assertEqual(payload_zh["task"], "AnomalyPilgrimage")
-            self.assertEqual(desc_zh, "单任务【AnomalyPilgrimage】")
+            self.assertEqual(desc_zh, "单任务【异象巡礼】")
             self.assertEqual(
                 payload_zh["task_config_overrides"],
                 {
@@ -1416,6 +1416,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
                         "tasks": [
                             {"class_name": "AnomalyPilgrimage", "name": "异象巡礼"},
                             {"class_name": "AnomalyHunter", "name": "异象追猎"},
+                            {"class_name": "FishingTask", "name": "自动钓鱼"},
                         ]
                     }
 
@@ -1431,7 +1432,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
 
             try:
                 with patch.object(self.session_mod.asyncio, "sleep", self._fast_sleep()):
-                    # "异象巡礼" resolves immediately via _FALLBACK_TASK_LABELS_ZH (no live catalog roundtrip needed)
+                    # "异象巡礼" and "异象追猎" resolve immediately via _FALLBACK_TASK_LABELS_ZH (no live catalog roundtrip needed)
                     reply_ap = await mgr.start_task(
                         _FakeSingleClient(),  # type: ignore[arg-type]
                         game_id="oknte",
@@ -1442,10 +1443,9 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
                         poll_interval=0.01,
                         single_task_name="异象巡礼",
                     )
-                    self.assertIn("AnomalyPilgrimage", reply_ap)
+                    self.assertIn("任务：异象巡礼", reply_ap)
                     self.assertEqual(list_calls, [])
 
-                    # "异象追猎" is not in static fallback -> falls back to live catalog lookup
                     reply_ah = await mgr.start_task(
                         _FakeSingleClient(),  # type: ignore[arg-type]
                         game_id="oknte",
@@ -1456,7 +1456,21 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
                         poll_interval=0.01,
                         single_task_name="异象追猎",
                     )
-                    self.assertIn("AnomalyHunter", reply_ah)
+                    self.assertIn("任务：异象追猎", reply_ah)
+                    self.assertEqual(list_calls, [])
+
+                    # "自动钓鱼" is not in static fallback -> falls back to live catalog lookup
+                    reply_fish = await mgr.start_task(
+                        _FakeSingleClient(),  # type: ignore[arg-type]
+                        game_id="oknte",
+                        user_id="7771",
+                        selector=None,
+                        send=_noop_send,
+                        cmd_prefix="oknte",
+                        poll_interval=0.01,
+                        single_task_name="自动钓鱼",
+                    )
+                    self.assertIn("任务：自动钓鱼", reply_fish)
                     self.assertEqual(list_calls, ["oknte"])
 
                     bg = [t.bg_task for t in mgr._tracked.values() if t.bg_task is not None]
@@ -1464,7 +1478,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 await mgr.shutdown()
 
-            self.assertEqual(len(submitted), 2)
+            self.assertEqual(len(submitted), 3)
             self.assertEqual(submitted[0]["payload"]["task"], "AnomalyPilgrimage")
             self.assertEqual(
                 submitted[0]["payload"]["task_config_overrides"],
@@ -1477,6 +1491,7 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
                 },
             )
             self.assertEqual(submitted[1]["payload"]["task"], "AnomalyHunter")
+            self.assertEqual(submitted[2]["payload"]["task"], "FishingTask")
 
     async def test_oknte_start_web_login_skips_browser_login_open(self) -> None:
         called_paths: list[str] = []
@@ -1618,6 +1633,296 @@ class CGMClientAndSessionTests(unittest.IsolatedAsyncioTestCase):
                 ("PUT", "/api/manager/games/okww/config", {"transport_mode": "invalid"}),
             ],
         )
+
+    async def test_start_task_and_auto_daily_deduplicate_existing_queue_entries(self) -> None:
+        from unittest.mock import patch
+
+        queue_state: dict[str, Any] = {
+            "current": None,
+            "waiting": [],
+            "login_current": None,
+            "login_waiting": [],
+        }
+        submitted: list[dict[str, Any]] = []
+        fail_queue_snapshot = False
+        hold_submit_event: asyncio.Event | None = None
+        submit_entered_event: asyncio.Event | None = None
+
+        class _FakeDedupClient:
+            async def health(self) -> dict[str, Any]:
+                return {"ok": True}
+
+            async def get_queue_snapshot(self, *, history_limit: int = 20) -> dict[str, Any]:
+                _ = history_limit
+                if fail_queue_snapshot:
+                    raise self.client_mod_err("queue unreachable")
+                return {
+                    "current": queue_state["current"],
+                    "waiting": list(queue_state["waiting"]),
+                    "login_current": queue_state["login_current"],
+                    "login_waiting": list(queue_state["login_waiting"]),
+                }
+
+            async def submit_task(self, **kwargs: Any) -> dict[str, Any]:
+                if submit_entered_event is not None:
+                    submit_entered_event.set()
+                if hold_submit_event is not None:
+                    await hold_submit_event.wait()
+                submitted.append(kwargs)
+                tid = f"q_{len(submitted)}"
+                task_item = {
+                    "task_id": tid,
+                    "game_id": kwargs["game_id"],
+                    "kind": kwargs["kind"],
+                    "account_tag": kwargs["account_tag"],
+                    "requester": kwargs.get("requester") or {},
+                    "status": "queued",
+                }
+                if queue_state["current"] is None:
+                    task_item["status"] = "running"
+                    queue_state["current"] = task_item
+                    pos = 1
+                else:
+                    queue_state["waiting"].append(task_item)
+                    pos = len(queue_state["waiting"]) + 1
+                return {"task": task_item, "position": pos}
+
+            async def get_task(self, task_id: str) -> dict[str, Any]:
+                # Keep tasks alive until shutdown() cancels background watchers
+                return {"task_id": task_id, "status": "queued"}
+
+        client = _FakeDedupClient()
+        client.client_mod_err = self.client_mod.CGMClientError
+
+        async def _noop_send(_msg: Any) -> None:
+            return None
+
+        async def _resolver(_gid: str, _uid: str, _acc: Any):
+            return _noop_send
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bindings = self.bindings_mod.CGMBindingStore(Path(tmp) / "b.json")
+            schedules = self.schedules_mod.CGMGameScheduleStore(Path(tmp) / "s.json")
+            bindings.bind_account("okww", "1001", "主号", "okww_1001_main", session_valid=True)
+            bindings.bind_account("okww", "1001", "小号", "okww_1001_alt", session_valid=True, set_active=False)
+            bindings.bind_account("okef", "1001", "终末地号", "okef_1001_main", session_valid=True)
+            bindings.bind_account("okww", "2002", "他人号", "okww_2002_main", session_valid=True)
+            bindings.set_auto_daily("okww", "1001", "主号", enabled=True)
+            bindings.set_auto_daily("okww", "1001", "小号", enabled=True)
+
+            mgr = self.session_mod.CGMSessionManager(bindings=bindings, schedules=schedules)
+
+            try:
+                # 0) Login session for (okww, 1001) does NOT block execution task submission
+                queue_state["login_current"] = {
+                    "task_id": "login_1",
+                    "game_id": "okww",
+                    "kind": "login_session",
+                    "account_tag": "okww_1001_main",
+                    "requester": {"user_id": "1001", "alias": "主号"},
+                    "status": "running",
+                }
+                r1 = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okww",
+                    user_id="1001",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okww",
+                    poll_interval=60.0,
+                )
+                self.assertIn("已提交", r1)
+                self.assertEqual(len(submitted), 1)
+
+                # 1) Same user + same game already RUNNING -> blocked with running notice
+                r_dup_running = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okww",
+                    user_id="1001",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okww",
+                    poll_interval=60.0,
+                )
+                self.assertIn("正在执行中", r_dup_running)
+                self.assertIn("#q_1", r_dup_running)
+                self.assertIn("不再重复加入队列", r_dup_running)
+                self.assertEqual(len(submitted), 1)
+
+                # 2) Same user + same game single_task while already in queue -> also blocked
+                r_dup_single = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okww",
+                    user_id="1001",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okww",
+                    poll_interval=60.0,
+                    single_task_name="DailyTask",
+                )
+                self.assertIn("正在执行中", r_dup_single)
+                self.assertEqual(len(submitted), 1)
+
+                # 3) Different user + same game -> allowed (goes into waiting queue pos 1)
+                r_other_user = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okww",
+                    user_id="2002",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okww",
+                    poll_interval=60.0,
+                )
+                self.assertIn("已提交", r_other_user)
+                self.assertEqual(len(submitted), 2)
+
+                # 4) Different user repeats while WAITING -> blocked with waiting position & cancel hint
+                r_dup_waiting = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okww",
+                    user_id="2002",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okww",
+                    poll_interval=60.0,
+                )
+                self.assertIn("已在等待队列中", r_dup_waiting)
+                self.assertIn("排队第 1 位", r_dup_waiting)
+                self.assertIn("#q_2", r_dup_waiting)
+                self.assertIn("okww取消 #q_2", r_dup_waiting)
+                self.assertEqual(len(submitted), 2)
+
+                # 5) Same user + DIFFERENT game (okef) -> allowed!
+                r_other_game = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okef",
+                    user_id="1001",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okef",
+                    poll_interval=60.0,
+                )
+                self.assertIn("已提交", r_other_game)
+                self.assertEqual(len(submitted), 3)
+
+                # 6) Fallback to local _tracked when get_queue_snapshot raises CGMClientError
+                fail_queue_snapshot = True
+                r_fallback = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okef",
+                    user_id="1001",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okef",
+                    poll_interval=60.0,
+                )
+                self.assertIn("已在等待队列中", r_fallback)
+                self.assertIn("#q_3", r_fallback)
+                self.assertEqual(len(submitted), 3)
+                fail_queue_snapshot = False
+
+                # 7) enqueue_auto_daily_game skips account already in queue (主号) but still queues distinct alt (小号)
+                summaries = await mgr.enqueue_auto_daily_game(
+                    client,  # type: ignore[arg-type]
+                    game_id="okww",
+                    cmd_prefix="okww",
+                    poll_interval=60.0,
+                    send_resolver=_resolver,
+                )
+                self.assertEqual(len(summaries), 2)
+                self.assertIn("跳过重复入队", summaries[0])
+                self.assertIn("#q_1", summaries[0])
+                self.assertIn("小号 -> #q_4", summaries[1])
+                self.assertEqual(len(submitted), 4)
+
+                # 8) Concurrent double-submit race for fresh (okef, 2002) -> only 1 submit_task executes
+                bindings.bind_account("okef", "2002", "终末地他人", "okef_2002_main", session_valid=True)
+                hold_submit_event = asyncio.Event()
+                submit_entered_event = asyncio.Event()
+
+                t_first = asyncio.create_task(
+                    mgr.start_task(
+                        client,  # type: ignore[arg-type]
+                        game_id="okef",
+                        user_id="2002",
+                        selector=None,
+                        send=_noop_send,
+                        cmd_prefix="okef",
+                        poll_interval=60.0,
+                    )
+                )
+                await submit_entered_event.wait()
+                r_race = await mgr.start_task(
+                    client,  # type: ignore[arg-type]
+                    game_id="okef",
+                    user_id="2002",
+                    selector=None,
+                    send=_noop_send,
+                    cmd_prefix="okef",
+                    poll_interval=60.0,
+                )
+                self.assertIn("正在提交入队中", r_race)
+                hold_submit_event.set()
+                r_first = await t_first
+                self.assertIn("已提交", r_first)
+                self.assertEqual(len(submitted), 5)
+            finally:
+                with patch.object(self.session_mod.asyncio, "sleep", self._fast_sleep()):
+                    await mgr.shutdown()
+
+    async def test_task_start_notifications_use_chinese_names_across_all_games(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bindings = self.bindings_mod.CGMBindingStore(Path(tmp) / "b.json")
+            schedules = self.schedules_mod.CGMGameScheduleStore(Path(tmp) / "s.json")
+            schema_cache = self.schedules_mod.CGMSchemaCacheStore(Path(tmp) / "c.json")
+            schema_cache.set(
+                "zzz",
+                {
+                    "tasks": [
+                        {"id": "random_play", "name": "录像店营业"},
+                        {"id": "custom_event", "name": "限时活动"},
+                    ]
+                },
+            )
+            mgr = self.session_mod.CGMSessionManager(
+                bindings=bindings,
+                schedules=schedules,
+                schema_cache=schema_cache,
+            )
+
+            cases = [
+                ("okww", ["DailyTask", "FarmEchoTask", "GardenTask"], "每日任务、刷声骸、自动周常乐园"),
+                ("m7a", ["main", "power", "divergent", "currencywars"], "完整运行、清体力、差分宇宙、货币战争"),
+                ("okef", ["DailyTask", "ActivityRewardTask"], "每日任务、活动奖励"),
+                ("oknte", ["DailyRoutineTask", "AnomalyTask", "AnomalyHunter"], "日常任务、异象界域、异象追猎"),
+                ("bgi", ["one_dragon", "one_dragon:默认配置", "claim_daily_rewards"], "一条龙、一条龙（默认配置）、领取每日奖励"),
+                ("zzz", ["one_dragon", "random_play", "coffee", "custom_event"], "一条龙、录像店营业、咖啡店、限时活动"),
+            ]
+            for gid, raw_tasks, expected_zh in cases:
+                self.assertEqual(mgr.format_tasks_label(gid, raw_tasks), expected_zh)
+
+            # Verify _notify_task_started translates raw English keys too
+            pushed: list = []
+
+            async def _send(payload):
+                pushed.append(payload)
+
+            _send.is_group = False  # type: ignore[attr-defined]
+            tracked = self.session_mod.TrackedCGMTask(
+                cgm_task_id="t_zh_1",
+                game_id="zzz",
+                game_label="绝区零 (OneDragon)",
+                kind="run_tasks",
+                user_id="8001",
+                alias="主号",
+                account_tag="zzz_8001_main",
+                send=_send,
+                cmd_prefix="zod",
+                tasks_label="one_dragon, random_play",
+            )
+            await mgr._notify_task_started(tracked)
+            self.assertEqual(len(pushed), 1)
+            self.assertIn("任务：一条龙、录像店营业 | 队列号：#t_zh_1", pushed[0])
 
 
 if __name__ == "__main__":

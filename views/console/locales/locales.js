@@ -57,7 +57,12 @@ export const LOCALES = {
       "reconnecting": "正在等待 CloudGameManager 重启恢复（第 {attempt} 次探测）...",
       "reconnected": "CloudGameManager 已重启并重新连接（{version}）",
       "reconnectTimeout": "等待 CloudGameManager 重启超时，请稍后手动点击刷新或测试连通性。",
-      "unsupportedHint": "当前连接的 CloudGameManager 版本暂不支持远程自更新接口。"
+      "unsupportedHint": "当前连接的 CloudGameManager 版本暂不支持远程自更新接口。",
+      "bannerTitle": "发现 CloudGameManager 新版本",
+      "bannerDetail": "当前 {current} → 最新 {remote}",
+      "bannerGo": "前往更新",
+      "bannerDismiss": "稍后提醒",
+      "autoCheckFound": "发现 CloudGameManager 新版本 ({sha})，可点击页面顶部提示或自更新卡片立即更新"
     },
     "store": {
       "title": "云游戏商店与安装管理",
@@ -99,6 +104,7 @@ export const LOCALES = {
       "enabledText": "启用该游戏的每日自动队列执行",
       "dailyTime": "每日执行时间 (HH:MM)",
       "timeout": "单任务超时时间（分钟，1~180）",
+      "queueTimeout": "云游戏排队超时（分钟，0=跟随任务超时）",
       "trigger": "快捷指令触发词（修改后需重载插件）",
       "defaultTasks": "默认每日任务列表（英文逗号分隔）",
       "save": "保存该游戏配置",
@@ -108,6 +114,7 @@ export const LOCALES = {
       "confirmDiscard": "当前游戏有未保存的修改，切换游戏将放弃这些修改，是否继续？",
       "invalidTime": "每日执行时间必须为 HH:MM 格式（例如 05:30）",
       "invalidTimeout": "单任务超时时间需为 1~180 之间的整数（分钟）",
+      "invalidQueueTimeout": "云游戏排队超时需为 0~180 之间的整数（分钟，0 表示跟随任务超时）",
       "invalidTrigger": "快捷指令触发词不能为空",
       "invalidTasks": "默认每日任务列表不能为空",
       "disabledShort": "已关闭",
@@ -117,7 +124,7 @@ export const LOCALES = {
       "unknown": "未知",
       "notInstalled": "未安装",
       "running": "运行中",
-      "stopped": "已安装·已停止"
+      "stopped": "已停止"
     },
     "job": {
       "succeeded": "完成",
@@ -384,7 +391,12 @@ export const LOCALES = {
       "reconnecting": "Waiting for CloudGameManager to come back online (attempt {attempt})...",
       "reconnected": "CloudGameManager restarted and reconnected ({version})",
       "reconnectTimeout": "Timed out waiting for CloudGameManager to reconnect. Please refresh or test connection manually.",
-      "unsupportedHint": "The connected CloudGameManager version does not expose self-update endpoints."
+      "unsupportedHint": "The connected CloudGameManager version does not expose self-update endpoints.",
+      "bannerTitle": "CloudGameManager Update Available",
+      "bannerDetail": "Current {current} → Latest {remote}",
+      "bannerGo": "Go to Update",
+      "bannerDismiss": "Remind Later",
+      "autoCheckFound": "CloudGameManager update available ({sha}); click the top banner or update card to apply"
     },
     "store": {
       "title": "Cloud Game Store & Installer",
@@ -426,6 +438,7 @@ export const LOCALES = {
       "enabledText": "Enable scheduled daily queue execution for this game",
       "dailyTime": "Daily Run Time (HH:MM)",
       "timeout": "Task Timeout (minutes, 1-180)",
+      "queueTimeout": "Cloud Queue Timeout (min, 0=follow task timeout)",
       "trigger": "Shortcut Command Trigger (reload required)",
       "defaultTasks": "Default Daily Tasks (comma-separated)",
       "save": "Save Game Config",
@@ -435,6 +448,7 @@ export const LOCALES = {
       "confirmDiscard": "You have unsaved changes for this game. Discard them and switch?",
       "invalidTime": "Daily run time must be in HH:MM format (e.g. 05:30)",
       "invalidTimeout": "Task timeout must be an integer between 1 and 180 minutes",
+      "invalidQueueTimeout": "Cloud queue timeout must be an integer between 0 and 180 minutes (0 follows task timeout)",
       "invalidTrigger": "Shortcut command trigger cannot be empty",
       "invalidTasks": "Default daily tasks cannot be empty",
       "disabledShort": "off",
@@ -444,7 +458,7 @@ export const LOCALES = {
       "unknown": "Unknown",
       "notInstalled": "Not Installed",
       "running": "Running",
-      "stopped": "Installed · Stopped"
+      "stopped": "Stopped"
     },
     "job": {
       "succeeded": "succeeded",
@@ -711,7 +725,12 @@ export const LOCALES = {
       "reconnecting": "CloudGameManager の再起動復旧を待機しています（{attempt} 回目）...",
       "reconnected": "CloudGameManager が再起動し再接続しました（{version}）",
       "reconnectTimeout": "CloudGameManager の再接続待機がタイムアウトしました。手動で更新または接続テストを行ってください。",
-      "unsupportedHint": "現在接続中の CloudGameManager はリモート自己更新 API に対応していません。"
+      "unsupportedHint": "現在接続中の CloudGameManager はリモート自己更新 API に対応していません。",
+      "bannerTitle": "CloudGameManager の新しいバージョンがあります",
+      "bannerDetail": "現在 {current} → 最新 {remote}",
+      "bannerGo": "更新へ移動",
+      "bannerDismiss": "後で確認",
+      "autoCheckFound": "CloudGameManager の新しいバージョンが見つかりました ({sha})。上部の通知または自己更新カードから更新できます"
     },
     "store": {
       "title": "クラウドゲームストア・導入管理",
@@ -753,6 +772,7 @@ export const LOCALES = {
       "enabledText": "このゲームの毎日自動キュー実行を有効化",
       "dailyTime": "日次実行時刻 (HH:MM)",
       "timeout": "タスクタイムアウト（分、1~180）",
+      "queueTimeout": "クラウド待機タイムアウト（分、0=タスク設定に追従）",
       "trigger": "ショートカットコマンド（再読込後に反映）",
       "defaultTasks": "デフォルト日次タスク（カンマ区切り）",
       "save": "ゲーム設定を保存",
@@ -762,6 +782,7 @@ export const LOCALES = {
       "confirmDiscard": "現在のゲームに未保存の変更があります。破棄して切り替えますか？",
       "invalidTime": "日次実行時刻は HH:MM 形式で入力してください（例: 05:30）",
       "invalidTimeout": "タスクタイムアウトは 1〜180 の整数（分）で入力してください",
+      "invalidQueueTimeout": "クラウド待機タイムアウトは 0〜180 の整数（分、0でタスク設定に追従）で入力してください",
       "invalidTrigger": "ショートカットコマンドは空にできません",
       "invalidTasks": "デフォルト日次タスクは空にできません",
       "disabledShort": "無効",
@@ -771,7 +792,7 @@ export const LOCALES = {
       "unknown": "不明",
       "notInstalled": "未導入",
       "running": "稼働中",
-      "stopped": "導入済・停止"
+      "stopped": "停止"
     },
     "job": {
       "succeeded": "完了",

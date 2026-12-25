@@ -55,7 +55,12 @@
     "reconnecting": "正在等待 CloudGameManager 重启恢复（第 {attempt} 次探测）...",
     "reconnected": "CloudGameManager 已重启并重新连接（{version}）",
     "reconnectTimeout": "等待 CloudGameManager 重启超时，请稍后手动点击刷新或测试连通性。",
-    "unsupportedHint": "当前连接的 CloudGameManager 版本暂不支持远程自更新接口。"
+    "unsupportedHint": "当前连接的 CloudGameManager 版本暂不支持远程自更新接口。",
+    "bannerTitle": "发现 CloudGameManager 新版本",
+    "bannerDetail": "当前 {current} → 最新 {remote}",
+    "bannerGo": "前往更新",
+    "bannerDismiss": "稍后提醒",
+    "autoCheckFound": "发现 CloudGameManager 新版本 ({sha})，可点击页面顶部提示或自更新卡片立即更新"
   },
   "store": {
     "title": "云游戏商店与安装管理",
@@ -97,6 +102,7 @@
     "enabledText": "启用该游戏的每日自动队列执行",
     "dailyTime": "每日执行时间 (HH:MM)",
     "timeout": "单任务超时时间（分钟，1~180）",
+    "queueTimeout": "云游戏排队超时（分钟，0=跟随任务超时）",
     "trigger": "快捷指令触发词（修改后需重载插件）",
     "defaultTasks": "默认每日任务列表（英文逗号分隔）",
     "save": "保存该游戏配置",
@@ -106,6 +112,7 @@
     "confirmDiscard": "当前游戏有未保存的修改，切换游戏将放弃这些修改，是否继续？",
     "invalidTime": "每日执行时间必须为 HH:MM 格式（例如 05:30）",
     "invalidTimeout": "单任务超时时间需为 1~180 之间的整数（分钟）",
+    "invalidQueueTimeout": "云游戏排队超时需为 0~180 之间的整数（分钟，0 表示跟随任务超时）",
     "invalidTrigger": "快捷指令触发词不能为空",
     "invalidTasks": "默认每日任务列表不能为空",
     "disabledShort": "已关闭",
@@ -115,7 +122,7 @@
     "unknown": "未知",
     "notInstalled": "未安装",
     "running": "运行中",
-    "stopped": "已安装·已停止"
+    "stopped": "已停止"
   },
   "job": {
     "succeeded": "完成",

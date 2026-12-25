@@ -36,6 +36,7 @@ import { LOCALES } from './locales/locales.js';
     okef: { glyph: '终' },
     oknte: { glyph: '环' },
     bgi: { glyph: '原' },
+    zzz: { glyph: '绝' },
   };
 
   const GAME_NAMES = {
@@ -44,9 +45,10 @@ import { LOCALES } from './locales/locales.js';
     okef: { zh: '明日方舟：终末地', en: 'Arknights: Endfield' },
     oknte: { zh: '异环', en: 'Neverness to Everness' },
     bgi: { zh: '原神', en: 'Genshin Impact' },
+    zzz: { zh: '绝区零', en: 'Zenless Zone Zero' },
   };
 
-  const GAME_LOGOS_PRESENT = { okww: 1, m7a: 1, okef: 1, oknte: 1, bgi: 1 };
+  const GAME_LOGOS_PRESENT = { okww: 1, m7a: 1, okef: 1, oknte: 1, bgi: 1, zzz: 1 };
 
   function setAttr(el, name, value) {
     if (el && typeof el.setAttribute === 'function') el.setAttribute(name, value);
@@ -70,6 +72,9 @@ import { LOCALES } from './locales/locales.js';
   let mgrUpdateChecking = false;
   let mgrUpdateApplying = false;
   let mgrReconnecting = false;
+  let mgrAutoUpdateChecked = false;
+  let mgrBannerDismissedSha = '';
+  let mgrLastAutoNotifiedSha = '';
   let toastTimer = null;
   let activeSchedGameId = '';
   let schedDirty = false;
@@ -236,7 +241,70 @@ import { LOCALES } from './locales/locales.js';
     el.className = 'muted inline-msg' + (kind ? ' ' + kind : '');
   }
 
+  function renderManagerUpdateBanner() {
+    const banner = $('mgrUpdateBanner');
+    if (!banner) return;
+    const connected = Boolean(overview && overview.connected);
+    const st = overview && overview.manager_update && typeof overview.manager_update === 'object'
+      ? overview.manager_update
+      : null;
+    const activeJob = st && st.active_job && ['pending', 'running'].includes(st.active_job.status)
+      ? st.active_job
+      : null;
+    const isUpdating = Boolean(mgrUpdateApplying || mgrActiveJobId || activeJob);
+    const remKey = String((st && st.remote_sha) || '').trim() || 'latest';
+
+    if (!connected || !st || !st.update_available || isUpdating || mgrReconnecting || mgrBannerDismissedSha === remKey) {
+      banner.classList.add('hidden');
+      return;
+    }
+
+    banner.classList.remove('hidden');
+    const detailEl = $('mgrUpdateBannerDetail');
+    if (detailEl) {
+      const curShort = shortSha(st.current_sha) || (st.current_version ? `v${st.current_version}` : '?');
+      const remShort = shortSha(st.remote_sha) || 'latest';
+      const commits = Array.isArray(st.commits) ? st.commits : [];
+      const firstMsg = commits.length && commits[0] && commits[0].message ? String(commits[0].message).trim() : '';
+      const baseText = t('mgrUpdate.bannerDetail', { current: curShort, remote: remShort });
+      detailEl.textContent = firstMsg ? `${baseText} · ${firstMsg}` : baseText;
+    }
+  }
+
+  function notifyMgrUpdateIfAvailable(st) {
+    if (!st || !st.update_available) return;
+    const remKey = String(st.remote_sha || '').trim() || 'latest';
+    if (mgrLastAutoNotifiedSha === remKey) return;
+    mgrLastAutoNotifiedSha = remKey;
+    showToast(t('mgrUpdate.autoCheckFound', { sha: shortSha(st.remote_sha) || 'latest' }), false);
+  }
+
+  async function maybeAutoCheckManagerUpdate() {
+    if (mgrAutoUpdateChecked || mgrUpdateChecking || mgrUpdateApplying || mgrReconnecting || mgrActiveJobId) return;
+    if (!overview || !overview.connected || !overview.manager_update || typeof overview.manager_update !== 'object') return;
+    const st = overview.manager_update;
+    const activeJob = st.active_job && ['pending', 'running'].includes(st.active_job.status) ? st.active_job : null;
+    if (activeJob) {
+      mgrAutoUpdateChecked = true;
+      return;
+    }
+    mgrAutoUpdateChecked = true;
+    mgrUpdateChecking = true;
+    renderManagerUpdate();
+    try {
+      const data = await api('/manager/update/check', { method: 'POST' });
+      if (overview && data && typeof data === 'object') overview.manager_update = data;
+      notifyMgrUpdateIfAvailable(data);
+    } catch (_) {
+      notifyMgrUpdateIfAvailable(overview && overview.manager_update);
+    } finally {
+      mgrUpdateChecking = false;
+      renderManagerUpdate();
+    }
+  }
+
   function renderManagerUpdate() {
+    renderManagerUpdateBanner();
     const box = $('mgrUpdateBox');
     if (!box) return;
     const connected = Boolean(overview && overview.connected);
@@ -791,6 +859,9 @@ import { LOCALES } from './locales/locales.js';
     $('schedEnabledCheck').checked = Boolean(sched.auto_daily_enabled);
     $('schedTimeInput').value = sched.auto_daily_time || '05:00';
     $('schedTimeoutInput').value = String(sched.task_timeout_minutes || 30);
+    if ($('schedQueueTimeoutInput')) {
+      $('schedQueueTimeoutInput').value = String(sched.queue_timeout_minutes || 0);
+    }
     $('schedTriggerInput').value = sched.trigger || nextGid;
     $('schedDefaultTasksInput').value = Array.isArray(sched.default_tasks) ? sched.default_tasks.join(', ') : '';
     setSchedDirty(false);
@@ -1230,6 +1301,8 @@ import { LOCALES } from './locales/locales.js';
       renderOverviewTable();
       renderAccountGameFilterOptions();
       renderOverviewPage();
+      renderManagerUpdateBanner();
+      void maybeAutoCheckManagerUpdate();
     } catch (err) {
       showToast(err.message || 'Load failed', true);
     }
@@ -1716,7 +1789,7 @@ import { LOCALES } from './locales/locales.js';
     if ($('saveSettingsBtn')) $('saveSettingsBtn').onclick = saveSettings;
     if ($('storeGameSelect')) $('storeGameSelect').onchange = () => onStoreGameSelected(true);
 
-    ['schedEnabledCheck', 'schedTimeInput', 'schedTimeoutInput', 'schedTriggerInput', 'schedDefaultTasksInput'].forEach(
+    ['schedEnabledCheck', 'schedTimeInput', 'schedTimeoutInput', 'schedQueueTimeoutInput', 'schedTriggerInput', 'schedDefaultTasksInput'].forEach(
       (id) => {
         const el = $(id);
         if (!el) return;
@@ -1791,6 +1864,22 @@ import { LOCALES } from './locales/locales.js';
           mgrUpdateChecking = false;
           renderManagerUpdate();
         }
+      };
+    }
+
+    if ($('mgrUpdateBannerGoBtn')) {
+      $('mgrUpdateBannerGoBtn').onclick = () => {
+        setActivePage('system');
+        const box = $('mgrUpdateBox');
+        if (box && typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
+
+    if ($('mgrUpdateBannerDismissBtn')) {
+      $('mgrUpdateBannerDismissBtn').onclick = () => {
+        const st = overview && overview.manager_update;
+        mgrBannerDismissedSha = String((st && st.remote_sha) || '').trim() || 'latest';
+        renderManagerUpdateBanner();
       };
     }
 
@@ -1884,6 +1973,8 @@ import { LOCALES } from './locales/locales.js';
       const rawTime = $('schedTimeInput').value.trim();
       const rawTimeout = $('schedTimeoutInput').value.trim();
       const timeoutVal = Number(rawTimeout);
+      const rawQueueTimeout = $('schedQueueTimeoutInput') ? $('schedQueueTimeoutInput').value.trim() : '0';
+      const queueTimeoutVal = rawQueueTimeout === '' ? 0 : Number(rawQueueTimeout);
       const triggerVal = $('schedTriggerInput').value.trim();
       const tasks = $('schedDefaultTasksInput').value
         .split(/[,，]/)
@@ -1898,6 +1989,12 @@ import { LOCALES } from './locales/locales.js';
       }
       if (!rawTimeout || !Number.isInteger(timeoutVal) || timeoutVal < 1 || timeoutVal > 180) {
         const errText = t('sched.invalidTimeout');
+        setSchedMsg(errText, 'err');
+        showToast(errText, true);
+        return;
+      }
+      if (!Number.isInteger(queueTimeoutVal) || queueTimeoutVal < 0 || queueTimeoutVal > 180) {
+        const errText = t('sched.invalidQueueTimeout');
         setSchedMsg(errText, 'err');
         showToast(errText, true);
         return;
@@ -1925,6 +2022,7 @@ import { LOCALES } from './locales/locales.js';
             auto_daily_enabled: $('schedEnabledCheck').checked,
             auto_daily_time: rawTime,
             task_timeout_minutes: timeoutVal,
+            queue_timeout_minutes: queueTimeoutVal,
             trigger: triggerVal,
             default_tasks: tasks,
           }),
