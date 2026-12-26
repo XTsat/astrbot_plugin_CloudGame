@@ -66,6 +66,9 @@ import { LOCALES } from './locales/locales.js';
   let overview = null;
   let accountsData = null;
   let activeJobTimer = null;
+  const jobPanels = new Map();
+  const pollingJobs = new Set();
+  const finishedJobIds = new Set();
   let mgrUpdateJobTimer = null;
   let mgrReconnectTimer = null;
   let mgrActiveJobId = '';
@@ -89,18 +92,9 @@ import { LOCALES } from './locales/locales.js';
   let settingsSaving = false;
   let queueData = null;
 
-  function inLegacyPage(el) {
-    try {
-      return Boolean(el && el.closest && el.closest('#pageLegacy'));
-    } catch (_) {
-      return false;
-    }
-  }
-
   function applyI18n() {
     document.title = t('title');
     document.querySelectorAll('[data-i18n]').forEach((el) => {
-      if (inLegacyPage(el)) return;
       const k = el.getAttribute('data-i18n');
       const translated = t(k);
       if (translated && translated !== k) {
@@ -108,11 +102,24 @@ import { LOCALES } from './locales/locales.js';
       }
     });
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-      if (inLegacyPage(el)) return;
       const k = el.getAttribute('data-i18n-placeholder');
       const translated = t(k);
       if (translated && translated !== k) {
         el.placeholder = translated;
+      }
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-title');
+      const translated = t(k);
+      if (translated && translated !== k) {
+        el.title = translated;
+      }
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-aria-label');
+      const translated = t(k);
+      if (translated && translated !== k) {
+        setAttr(el, 'aria-label', translated);
       }
     });
   }
@@ -199,6 +206,20 @@ import { LOCALES } from './locales/locales.js';
       clearInterval(activeJobTimer);
       activeJobTimer = null;
     }
+  }
+
+  function syncJobTimer() {
+    if (pollingJobs.size > 0) {
+      if (!activeJobTimer) {
+        activeJobTimer = setInterval(() => {
+          pollingJobs.forEach((jobId) => {
+            void pollJobOnce(jobId);
+          });
+        }, 2000);
+      }
+      return;
+    }
+    stopJobPolling();
   }
 
   function stopMgrUpdateJobPolling() {
@@ -457,18 +478,11 @@ import { LOCALES } from './locales/locales.js';
       ? t('conn.tokenSetPlaceholder')
       : t('conn.tokenEmptyPlaceholder');
 
-    const badge = $('connBadge');
     if (overview && overview.connected) {
-      badge.className = 'pill ok';
-      badge.textContent = `CloudGameManager v${overview.manager_version || ''}`;
       $('connMsg').textContent = '';
     } else if (conn.server_url) {
-      badge.className = 'pill err';
-      badge.textContent = t('conn.disconnected');
       $('connMsg').textContent = (overview && overview.error) || '';
     } else {
-      badge.className = 'pill muted-pill';
-      badge.textContent = t('conn.unconfigured');
       $('connMsg').textContent = '';
     }
 
@@ -765,6 +779,7 @@ import { LOCALES } from './locales/locales.js';
     const cat = getCatalogItem(gid);
     const entry = getSwitcherEntries().find((item) => item.spec && item.spec.id === gid) || null;
     if (gid && entry) activeSchedGameId = gid;
+    syncActiveJobsFromOverview();
     updateStoreButtons(cat);
     renderGameSwitcher();
     renderOverviewTable();
@@ -814,7 +829,12 @@ import { LOCALES } from './locales/locales.js';
       statePill.className = 'pill ' + st.cls;
       statePill.textContent = st.text;
     }
-    $('storeGameDesc').textContent = spec.description || '';
+    const descEl = $('storeGameDesc');
+    if (descEl) {
+      const desc = String(spec.description || '').replace(/\s+/g, ' ').trim();
+      descEl.textContent = desc;
+      descEl.title = '';
+    }
     $('storeBranchInput').placeholder = spec.default_branch || 'main';
 
     const transportSel = $('storeTransportSelect');
@@ -834,10 +854,6 @@ import { LOCALES } from './locales/locales.js';
     });
 
     loadScheduleForGame(gid, forceReload !== false);
-
-    if (cat && cat.active_job && ['pending', 'running'].includes(cat.active_job.status)) {
-      startJobPolling(cat.active_job.job_id);
-    }
   }
 
   function setSchedDirty(dirty) {
@@ -1327,11 +1343,21 @@ import { LOCALES } from './locales/locales.js';
     if (activePage === 'queue') await loadQueue();
   }
 
-  const PAGE_NAMES = ['home', 'console', 'accounts', 'queue', 'system', 'legacy'];
+  const PAGE_NAMES = ['home', 'console', 'accounts', 'queue', 'system'];
 
   function setActivePage(page) {
     const next = PAGE_NAMES.includes(page) ? page : 'home';
     activePage = next;
+    const titleEl = $('pageTitle');
+    const descEl = $('pageDesc');
+    if (titleEl) {
+      setAttr(titleEl, 'data-i18n', `page.${next}.title`);
+      titleEl.textContent = t(`page.${next}.title`);
+    }
+    if (descEl) {
+      setAttr(descEl, 'data-i18n', `page.${next}.desc`);
+      descEl.textContent = t(`page.${next}.desc`);
+    }
     document.querySelectorAll('.page-section').forEach((section) => {
       section.classList.toggle('hidden', section.getAttribute('data-page') !== next);
     });
@@ -1374,7 +1400,6 @@ import { LOCALES } from './locales/locales.js';
     setValue('setHelpFontPath', data.CGHelpFontPath);
     setValue('setPollInterval', data.CGMPollInterval);
     setValue('setRequestTimeout', data.CGMRequestTimeout);
-    setChecked('setLegacyEnabled', data.EnableLegacyDirectAdapters);
   }
 
   async function loadSettings() {
@@ -1414,7 +1439,6 @@ import { LOCALES } from './locales/locales.js';
       CGHelpFontPath: String($('setHelpFontPath').value || '').trim(),
       CGMPollInterval: numVal('setPollInterval'),
       CGMRequestTimeout: numVal('setRequestTimeout'),
-      EnableLegacyDirectAdapters: Boolean($('setLegacyEnabled').checked),
     };
     const numericKeys = ['CGMWebPort', 'CGMLoginTTL', 'CGMConfigTTL', 'CGMPollInterval', 'CGMRequestTimeout'];
     if (numericKeys.some((key) => !Number.isFinite(payload[key]))) {
@@ -1445,22 +1469,68 @@ import { LOCALES } from './locales/locales.js';
     }
   }
 
+  function createJobPanel(jobId) {
+    const existing = jobPanels.get(jobId);
+    if (existing) return existing;
+
+    const panel = createEl('div', 'job-panel');
+    const head = createEl('div', 'meta-title-row');
+    const titleEl = createEl('strong', 'job-title', '任务执行中...');
+    const progressTextEl = createEl('span', 'muted job-progress-text', '0%');
+    head.appendChild(titleEl);
+    head.appendChild(progressTextEl);
+    const track = createEl('div', 'progress-track');
+    const progressBarEl = createEl('div', 'progress-bar');
+    progressBarEl.style.width = '0%';
+    track.appendChild(progressBarEl);
+    const logEl = createEl('pre', 'log-box', '');
+    panel.appendChild(head);
+    panel.appendChild(track);
+    panel.appendChild(logEl);
+
+    const list = $('jobList');
+    if (list) {
+      if (list.firstChild && typeof list.insertBefore === 'function') {
+        list.insertBefore(panel, list.firstChild);
+      } else {
+        list.appendChild(panel);
+      }
+      list.classList.remove('hidden');
+    }
+
+    const refs = { panel, titleEl, progressTextEl, progressBarEl, logEl, inFlight: false };
+    jobPanels.set(jobId, refs);
+    return refs;
+  }
+
+  function syncActiveJobsFromOverview() {
+    ((overview && overview.catalog) || []).forEach((item) => {
+      const activeJob = item && item.active_job;
+      if (activeJob && activeJob.job_id && ['pending', 'running'].includes(activeJob.status)) {
+        startJobPolling(activeJob.job_id);
+      }
+    });
+  }
+
   async function pollJobOnce(jobId) {
+    const refs = jobPanels.get(jobId);
+    if (!refs || refs.inFlight) return;
+    refs.inFlight = true;
     try {
       const data = await api(`/jobs/${encodeURIComponent(jobId)}`);
       const job = data.job || {};
       const logs = data.logs || [];
-      $('jobPanel').classList.remove('hidden');
-      $('jobTitle').textContent = `[${job.game_id}] ${job.action} · ${job.stage || job.status}`;
+      refs.titleEl.textContent = `[${job.game_id}] ${job.action} · ${job.stage || job.status}`;
       const pct = Math.max(0, Math.min(100, Number(job.progress || 0)));
-      $('jobProgressText').textContent = `${pct}% (${job.status})`;
-      $('jobProgressBar').style.width = `${pct}%`;
-      const logEl = $('jobLogs');
-      logEl.textContent = logs.map((e) => `[${e.level || 'INFO'}] ${e.message || ''}`).join('\n');
-      logEl.scrollTop = logEl.scrollHeight;
+      refs.progressTextEl.textContent = `${pct}% (${job.status})`;
+      refs.progressBarEl.style.width = `${pct}%`;
+      refs.logEl.textContent = logs.map((e) => `[${e.level || 'INFO'}] ${e.message || ''}`).join('\n');
+      if (typeof refs.logEl.scrollHeight === 'number') refs.logEl.scrollTop = refs.logEl.scrollHeight;
 
       if (!['pending', 'running'].includes(job.status)) {
-        stopJobPolling();
+        finishedJobIds.add(jobId);
+        pollingJobs.delete(jobId);
+        syncJobTimer();
         showToast(
           job.status === 'succeeded'
             ? `${job.game_id} ${job.action} ${t('job.succeeded')}`
@@ -1470,14 +1540,21 @@ import { LOCALES } from './locales/locales.js';
         await refreshOverview();
       }
     } catch (err) {
-      stopJobPolling();
+      finishedJobIds.add(jobId);
+      pollingJobs.delete(jobId);
+      syncJobTimer();
+      refs.progressTextEl.textContent = (err && err.message) || t('job.failed');
+    } finally {
+      refs.inFlight = false;
     }
   }
 
   function startJobPolling(jobId) {
-    stopJobPolling();
-    pollJobOnce(jobId);
-    activeJobTimer = setInterval(() => pollJobOnce(jobId), 2000);
+    if (!jobId || finishedJobIds.has(jobId) || pollingJobs.has(jobId)) return;
+    createJobPanel(jobId);
+    pollingJobs.add(jobId);
+    void pollJobOnce(jobId);
+    syncJobTimer();
   }
 
   function startMgrReconnectPolling(preUpdateSha, initialSawDisconnect) {

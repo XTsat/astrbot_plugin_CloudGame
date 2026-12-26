@@ -189,7 +189,6 @@
     "groupWeb": "Web Login & Personal Config",
     "groupHelp": "Help Card",
     "groupAdvanced": "Advanced",
-    "groupLegacy": "Deprecated",
     "cgTrigger": "Global control trigger word",
     "cgTriggerHint": "Reload the plugin after changing",
     "adminIds": "Admin user IDs",
@@ -209,8 +208,6 @@
     "helpFontPathPlaceholder": "Leave empty to use the bundled font",
     "pollInterval": "CloudGameManager poll interval (seconds)",
     "requestTimeout": "CloudGameManager request timeout (seconds)",
-    "legacyEnabled": "Enable legacy direct SRA / OK-WW adapters (deprecated)",
-    "legacyHint": "Legacy direct SRA / OK-WW is deprecated and only kept for unmigrated users; use CloudGameManager instead",
     "save": "Save Settings",
     "saving": "Saving...",
     "saved": "Plugin settings saved",
@@ -232,7 +229,6 @@
     "accounts": "Accounts & Auto-Daily",
     "queue": "Global Queue",
     "settings": "Settings",
-    "legacy": "Legacy Console",
     "console": "Game Console",
     "system": "System & Settings"
   },
@@ -289,10 +285,6 @@
     "kindSingle": "Single Task",
     "kindRunTasks": "Daily Task",
     "confirmClear": "Clear all waiting tasks in this queue?"
-  },
-  "legacy": {
-    "title": "Legacy Console (Retained)",
-    "desc": "The original single-page console is fully retained here for reference; use the feature pages on the left for daily operations."
   },
   "page": {
     "home": {

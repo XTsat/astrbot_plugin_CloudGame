@@ -191,7 +191,6 @@ export const LOCALES = {
       "groupWeb": "网页登录与个人配置",
       "groupHelp": "帮助图",
       "groupAdvanced": "高级",
-      "groupLegacy": "已废弃",
       "cgTrigger": "全局队列指令触发词",
       "cgTriggerHint": "修改后需重载插件生效",
       "adminIds": "管理员用户 ID",
@@ -211,8 +210,6 @@ export const LOCALES = {
       "helpFontPathPlaceholder": "留空使用内置思源黑体",
       "pollInterval": "CloudGameManager 任务轮询间隔(秒)",
       "requestTimeout": "CloudGameManager 请求超时(秒)",
-      "legacyEnabled": "启用旧版直连 SRA / OK-WW 适配器（已废弃）",
-      "legacyHint": "旧版直连 SRA / OK-WW 已废弃，仅用于未迁移用户过渡，建议改用 CloudGameManager",
       "save": "保存插件设置",
       "saving": "保存中...",
       "saved": "插件设置已保存",
@@ -234,7 +231,6 @@ export const LOCALES = {
       "accounts": "账号与自动每日",
       "queue": "全局队列",
       "settings": "设置",
-      "legacy": "旧版控制台",
       "console": "游戏控制台",
       "system": "系统与设置"
     },
@@ -291,10 +287,6 @@ export const LOCALES = {
       "kindSingle": "单任务",
       "kindRunTasks": "每日任务",
       "confirmClear": "确认清空该队列的所有等待任务吗？"
-    },
-    "legacy": {
-      "title": "旧版控制台（保留）",
-      "desc": "原单页控制台已完整保留在此，仅供对照；日常操作请使用左侧各功能页面。"
     },
     "page": {
       "home": {
@@ -530,7 +522,6 @@ export const LOCALES = {
       "groupWeb": "Web Login & Personal Config",
       "groupHelp": "Help Card",
       "groupAdvanced": "Advanced",
-      "groupLegacy": "Deprecated",
       "cgTrigger": "Global control trigger word",
       "cgTriggerHint": "Reload the plugin after changing",
       "adminIds": "Admin user IDs",
@@ -550,8 +541,6 @@ export const LOCALES = {
       "helpFontPathPlaceholder": "Leave empty to use the bundled font",
       "pollInterval": "CloudGameManager poll interval (seconds)",
       "requestTimeout": "CloudGameManager request timeout (seconds)",
-      "legacyEnabled": "Enable legacy direct SRA / OK-WW adapters (deprecated)",
-      "legacyHint": "Legacy direct SRA / OK-WW is deprecated and only kept for unmigrated users; use CloudGameManager instead",
       "save": "Save Settings",
       "saving": "Saving...",
       "saved": "Plugin settings saved",
@@ -573,7 +562,6 @@ export const LOCALES = {
       "accounts": "Accounts & Auto-Daily",
       "queue": "Global Queue",
       "settings": "Settings",
-      "legacy": "Legacy Console",
       "console": "Game Console",
       "system": "System & Settings"
     },
@@ -630,10 +618,6 @@ export const LOCALES = {
       "kindSingle": "Single Task",
       "kindRunTasks": "Daily Task",
       "confirmClear": "Clear all waiting tasks in this queue?"
-    },
-    "legacy": {
-      "title": "Legacy Console (Retained)",
-      "desc": "The original single-page console is fully retained here for reference; use the feature pages on the left for daily operations."
     },
     "page": {
       "home": {
@@ -869,7 +853,6 @@ export const LOCALES = {
       "groupWeb": "Web ログインと個人設定",
       "groupHelp": "ヘルプ画像",
       "groupAdvanced": "詳細設定",
-      "groupLegacy": "非推奨",
       "cgTrigger": "グローバル制御コマンドのトリガーワード",
       "cgTriggerHint": "変更後はプラグインを再読み込みしてください",
       "adminIds": "管理者ユーザー ID",
@@ -889,8 +872,6 @@ export const LOCALES = {
       "helpFontPathPlaceholder": "空欄で内蔵フォントを使用",
       "pollInterval": "CloudGameManager タスクポーリング間隔（秒）",
       "requestTimeout": "CloudGameManager リクエストタイムアウト（秒）",
-      "legacyEnabled": "旧式ダイレクト SRA / OK-WW アダプターを有効化（非推奨）",
-      "legacyHint": "旧式ダイレクト SRA / OK-WW は非推奨で、未移行ユーザー向けの移行用のみです。CloudGameManager への切り替えを推奨します",
       "save": "プラグイン設定を保存",
       "saving": "保存中...",
       "saved": "プラグイン設定を保存しました",
@@ -912,7 +893,6 @@ export const LOCALES = {
       "accounts": "アカウントと自動日次",
       "queue": "グローバルキュー",
       "settings": "設定",
-      "legacy": "旧版コンソール",
       "console": "ゲームコンソール",
       "system": "システムと設定"
     },
@@ -969,10 +949,6 @@ export const LOCALES = {
       "kindSingle": "単一タスク",
       "kindRunTasks": "日次タスク",
       "confirmClear": "このキューの待機タスクをすべてクリアしますか？"
-    },
-    "legacy": {
-      "title": "旧版コンソール（保留）",
-      "desc": "元の単一ページコンソールは参照用としてそのまま完全に残しています。日常操作は左側の各機能ページを使用してください。"
     },
     "page": {
       "home": {

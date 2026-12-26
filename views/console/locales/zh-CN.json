@@ -189,7 +189,6 @@
     "groupWeb": "网页登录与个人配置",
     "groupHelp": "帮助图",
     "groupAdvanced": "高级",
-    "groupLegacy": "已废弃",
     "cgTrigger": "全局队列指令触发词",
     "cgTriggerHint": "修改后需重载插件生效",
     "adminIds": "管理员用户 ID",
@@ -209,8 +208,6 @@
     "helpFontPathPlaceholder": "留空使用内置思源黑体",
     "pollInterval": "CloudGameManager 任务轮询间隔(秒)",
     "requestTimeout": "CloudGameManager 请求超时(秒)",
-    "legacyEnabled": "启用旧版直连 SRA / OK-WW 适配器（已废弃）",
-    "legacyHint": "旧版直连 SRA / OK-WW 已废弃，仅用于未迁移用户过渡，建议改用 CloudGameManager",
     "save": "保存插件设置",
     "saving": "保存中...",
     "saved": "插件设置已保存",
@@ -232,7 +229,6 @@
     "accounts": "账号与自动每日",
     "queue": "全局队列",
     "settings": "设置",
-    "legacy": "旧版控制台",
     "console": "游戏控制台",
     "system": "系统与设置"
   },
@@ -289,10 +285,6 @@
     "kindSingle": "单任务",
     "kindRunTasks": "每日任务",
     "confirmClear": "确认清空该队列的所有等待任务吗？"
-  },
-  "legacy": {
-    "title": "旧版控制台（保留）",
-    "desc": "原单页控制台已完整保留在此，仅供对照；日常操作请使用左侧各功能页面。"
   },
   "page": {
     "home": {

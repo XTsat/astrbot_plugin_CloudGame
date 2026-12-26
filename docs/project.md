@@ -15,7 +15,7 @@ astrbot_plugin_CloudGame/
 ├── CHANGELOG.md                    # 变更日志
 ├── logo.png / LICENSE
 ├── assets/fonts/                   # 帮助图内置中文字体（思源黑体 SC + OFL 许可证）
-├── views/console/                  # 「云游戏助手」管理控制台视图（AstrBot plugin_page）：左侧导航分页（首页 / 游戏控制台 / 账号与自动每日 / 全局队列 / 系统与设置 / 旧版控制台）
+├── views/console/                  # 「云游戏助手」管理控制台视图（AstrBot plugin_page）：左侧导航分页（首页 / 游戏控制台 / 账号与自动每日 / 全局队列 / 系统与设置）
 ├── CloudGameUID/
 │   ├── compat/                     # gsuid_core 调用面的 AstrBot 兼容层
 │   │   ├── logger.py               #   转发 astrbot.api.logger

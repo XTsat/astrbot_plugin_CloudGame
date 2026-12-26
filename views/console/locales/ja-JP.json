@@ -189,7 +189,6 @@
     "groupWeb": "Web ログインと個人設定",
     "groupHelp": "ヘルプ画像",
     "groupAdvanced": "詳細設定",
-    "groupLegacy": "非推奨",
     "cgTrigger": "グローバル制御コマンドのトリガーワード",
     "cgTriggerHint": "変更後はプラグインを再読み込みしてください",
     "adminIds": "管理者ユーザー ID",
@@ -209,8 +208,6 @@
     "helpFontPathPlaceholder": "空欄で内蔵フォントを使用",
     "pollInterval": "CloudGameManager タスクポーリング間隔（秒）",
     "requestTimeout": "CloudGameManager リクエストタイムアウト（秒）",
-    "legacyEnabled": "旧式ダイレクト SRA / OK-WW アダプターを有効化（非推奨）",
-    "legacyHint": "旧式ダイレクト SRA / OK-WW は非推奨で、未移行ユーザー向けの移行用のみです。CloudGameManager への切り替えを推奨します",
     "save": "プラグイン設定を保存",
     "saving": "保存中...",
     "saved": "プラグイン設定を保存しました",
@@ -232,7 +229,6 @@
     "accounts": "アカウントと自動日次",
     "queue": "グローバルキュー",
     "settings": "設定",
-    "legacy": "旧版コンソール",
     "console": "ゲームコンソール",
     "system": "システムと設定"
   },
@@ -289,10 +285,6 @@
     "kindSingle": "単一タスク",
     "kindRunTasks": "日次タスク",
     "confirmClear": "このキューの待機タスクをすべてクリアしますか？"
-  },
-  "legacy": {
-    "title": "旧版コンソール（保留）",
-    "desc": "元の単一ページコンソールは参照用としてそのまま完全に残しています。日常操作は左側の各機能ページを使用してください。"
   },
   "page": {
     "home": {
