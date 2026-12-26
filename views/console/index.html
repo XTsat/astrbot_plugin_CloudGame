@@ -11,12 +11,7 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebarNav">
       <div class="sidebar-brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7 18h10a4 4 0 0 0 .8-7.92A5.5 5.5 0 0 0 7.1 8.6 4.5 4.5 0 0 0 7 18Z" />
-            <path d="m10 11.5 4 2.5-4 2.5v-5Z" />
-          </svg>
-        </span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-text">
           <strong data-i18n="sidebar.title">云游戏助手</strong>
           <span data-i18n="sidebar.subtitle">管理控制台</span>
@@ -183,6 +178,7 @@
                 <button id="updateGameBtn" class="btn secondary" type="button" data-i18n="store.update">更新游戏</button>
                 <button id="restartGameBtn" class="btn secondary" type="button" data-i18n="store.restart">重启</button>
                 <button id="uninstallGameBtn" class="btn danger" type="button" data-i18n="store.uninstall">卸载</button>
+                <span id="gameUpdateStatus" class="muted inline-msg game-update-status"></span>
               </div>
             </div>
             <div id="storeTransportBox" class="transport-box hidden">

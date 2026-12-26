@@ -69,6 +69,7 @@ import { LOCALES } from './locales/locales.js';
   const jobPanels = new Map();
   const pollingJobs = new Set();
   const finishedJobIds = new Set();
+  const gameUpdateChecks = new Map();
   let mgrUpdateJobTimer = null;
   let mgrReconnectTimer = null;
   let mgrActiveJobId = '';
@@ -774,6 +775,83 @@ import { LOCALES } from './locales/locales.js';
     $('uninstallGameBtn').disabled = !installed || busy;
   }
 
+  function gameUpdateCacheKey(gid, cat, spec) {
+    const inst = (cat && cat.instance) || {};
+    const repo = String(inst.repo_url || (spec && spec.default_repo_url) || '').trim();
+    const branch = String(inst.branch || (spec && spec.default_branch) || 'main').trim();
+    const commit = String(inst.commit_sha || '').trim();
+    return `${gid}|${repo}|${branch}|${commit}`;
+  }
+
+  function setGameUpdateStatus(text, highlight) {
+    const statusEl = $('gameUpdateStatus');
+    if (statusEl) {
+      statusEl.textContent = text || '';
+      statusEl.className = 'muted inline-msg game-update-status' + (highlight ? ' is-update' : '');
+    }
+    const updateBtn = $('updateGameBtn');
+    if (updateBtn) updateBtn.className = 'btn ' + (highlight ? 'primary' : 'secondary');
+  }
+
+  function applyGameUpdateCheck(gid, key) {
+    if (gid !== activeSchedGameId) return;
+    const entry = gameUpdateChecks.get(key);
+    if (!entry || entry.status === 'loading') {
+      setGameUpdateStatus(t('store.updateCheckLoading'), false);
+      return;
+    }
+    if (entry.status === 'available') {
+      setGameUpdateStatus(
+        t('store.updateAvailable', {
+          current: shortSha(entry.currentSha) || '-',
+          remote: shortSha(entry.remoteSha) || '-',
+        }),
+        true
+      );
+      return;
+    }
+    if (entry.status === 'latest') {
+      setGameUpdateStatus(t('store.updateLatest'), false);
+      return;
+    }
+    setGameUpdateStatus(t('store.updateUnknown'), false);
+  }
+
+  function ensureGameUpdateCheck(gid, cat, spec) {
+    if (!cat || !cat.installed) {
+      setGameUpdateStatus('', false);
+      return;
+    }
+    const key = gameUpdateCacheKey(gid, cat, spec);
+    if (gameUpdateChecks.has(key)) {
+      applyGameUpdateCheck(gid, key);
+      return;
+    }
+    gameUpdateChecks.set(key, { status: 'loading' });
+    applyGameUpdateCheck(gid, key);
+    api(`/games/${encodeURIComponent(gid)}/update/check`)
+      .then((data) => {
+        const result = data && typeof data === 'object' ? data : {};
+        const entry = { status: 'unknown', currentSha: '', remoteSha: '' };
+        if (result.checkable === false || typeof result.update_available !== 'boolean') {
+          entry.status = 'unknown';
+        } else if (result.update_available) {
+          entry.status = 'available';
+          entry.currentSha = String(result.current_sha || '');
+          entry.remoteSha = String(result.remote_sha || '');
+        } else {
+          entry.status = 'latest';
+        }
+        gameUpdateChecks.set(key, entry);
+      })
+      .catch(() => {
+        gameUpdateChecks.set(key, { status: 'unknown' });
+      })
+      .finally(() => {
+        if (activeSchedGameId === gid) applyGameUpdateCheck(gid, key);
+      });
+  }
+
   function onStoreGameSelected(forceReload) {
     const gid = $('storeGameSelect').value;
     const cat = getCatalogItem(gid);
@@ -801,6 +879,7 @@ import { LOCALES } from './locales/locales.js';
       }
       setStoreTransportMsg('', '');
       updateTransportControls(null);
+      setGameUpdateStatus('', false);
       return;
     }
     const spec = entry.spec;
@@ -843,6 +922,7 @@ import { LOCALES } from './locales/locales.js';
     }
     setStoreTransportMsg('', '');
     updateTransportControls(cat);
+    ensureGameUpdateCheck(gid, cat, spec);
 
     const tagsEl = $('storeGameTags');
     tagsEl.replaceChildren();
@@ -920,7 +1000,7 @@ import { LOCALES } from './locales/locales.js';
       const names = gameNames(spec);
       const hasLogo = Boolean(GAME_LOGOS_PRESENT[gid]);
 
-      const item = createEl('div', 'fleet-item art-' + gid + (gid === activeSchedGameId ? ' is-active' : ''));
+      const item = createEl('div', 'fleet-item art-' + gid);
       item.tabIndex = 0;
       setAttr(item, 'role', 'button');
       setAttr(item, 'aria-label', names.zh);

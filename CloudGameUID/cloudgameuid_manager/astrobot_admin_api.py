@@ -87,6 +87,9 @@ def register_cgm_admin_web_api(context: Any, controller: CGMAdminController) -> 
     async def api_get_game_config(game_id: str) -> Any:
         return _triple(await controller.get_game_config(game_id))
 
+    async def api_check_game_update(game_id: str) -> Any:
+        return _triple(await controller.check_game_update(game_id))
+
     async def api_update_game_config(game_id: str) -> Any:
         return _triple(await controller.update_game_config(game_id, await _body()))
 
@@ -163,6 +166,7 @@ def register_cgm_admin_web_api(context: Any, controller: CGMAdminController) -> 
         (f"{ROUTE_PREFIX}/catalog", api_catalog, ["GET"], "CloudGameManager 游戏商店列表"),
         (f"{ROUTE_PREFIX}/native/status", api_native_status, ["GET"], "原生传输通道状态"),
         (f"{ROUTE_PREFIX}/games/<game_id>/config", api_get_game_config, ["GET"], "读取单游戏配置"),
+        (f"{ROUTE_PREFIX}/games/<game_id>/update/check", api_check_game_update, ["GET"], "检查游戏更新"),
         (f"{ROUTE_PREFIX}/games/<game_id>/config", api_update_game_config, ["POST"], "保存单游戏配置"),
         (
             f"{ROUTE_PREFIX}/games/<game_id>/install",
