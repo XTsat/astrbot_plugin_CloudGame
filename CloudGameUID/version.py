@@ -1,1 +1,1 @@
-CloudGameUID_version = "0.2.0"
+CloudGameUID_version = "0.2.1"
